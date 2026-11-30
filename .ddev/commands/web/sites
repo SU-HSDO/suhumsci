@@ -33,7 +33,7 @@ for site_dir in /var/www/html/docroot/sites/*/; do
     state="$state, URL not routed: add it to .ddev/config.yaml"
   fi
 
-  if [[ $1 == --installed && $state != installed ]]; then
+  if [[ $1 == --installed && $state != installed* ]]; then
     continue
   fi
   printf '%-32s %-48s %-36s %s\n' "@$site.local" "$url" "$db" "$state"

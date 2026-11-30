@@ -38,7 +38,10 @@
 .hb-table-wrap .hb-table-pattern__body,
 .text-with-summary blockquote,
 .text-long blockquote {
-  line-height: var(--condensed-line-height);
+  // The 24px floor keeps links on consecutive lines (e.g. separated by <br>)
+  // far enough apart to meet WCAG 2.5.8 target spacing at small font sizes,
+  // such as the 13px table text.
+  line-height: max(#{hb-calculate-rems(24px)}, var(--condensed-line-height));
 }
 
 // Flexible and private page text areas.
@@ -402,12 +405,11 @@ $credits: (hs-credits, credits);
 }
 
 // blockquotes
-// The text area blockquote content is placed inside of a paragraph tag.
-blockquote:nth-child(n) {
+blockquote {
   @include hb-blockquote;
 
   .hb-local-footer & {
-    margin: 0 0 hb-calculate-rems(20px); // adjust blockquote browser spacing defaults when placed in the local footer
+    max-width: none;
   }
 }
 

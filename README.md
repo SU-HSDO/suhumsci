@@ -102,6 +102,10 @@ In April 2026 this repository moved from using BLT to SWS Drush Commands (SWSDC)
 - [Deprecating and Removing a Module](docs/ModuleUninstall.md)
 - [Testing](docs/Testing.md)
 
+### Registers
+
+- [Dependency Register](docs/DependencyRegister.md) (held-back dependencies and why)
+
 ### Migration
 
 - [BLT to SWSDC Migration](docs/BltToSWSDC.md)

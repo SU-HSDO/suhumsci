@@ -22,10 +22,22 @@ This document defines the standards for creating and updating documentation in t
 
 ## Document Types
 
-Documentation in this repo falls into two categories. Structure each accordingly:
+Documentation in this repo falls into three categories. Structure each accordingly:
 
 - **Conceptual / reference docs** (`BranchingStrategy.md`, `CodingStandards.md`, `Config.md`, `DevelopmentRequirements.md`, `GithubCodespaces.md`) — meant to be read once for understanding. Prose is appropriate. Organize by concept.
 - **Process guides / operational checklists** (`CodeDeploy.md`, `Launch.md`, `NewSite.md`, `DeleteSite.md`, `DrupalCoreUpgrades.md`, `Patching.md`, `CodespacesWorkflow.md`) — readers return to these during active work. Headers must be scannable. Steps must be discrete. Minimize prose between steps.
+- **Registers** (`DependencyRegister.md`) — a maintained list of the current state of something the code, config and git history can't explain on their own (e.g., why a dependency is held back). A recurring process reads and updates each register. See Registers below.
+
+### Registers
+
+A register is the exception, not the default. Before adding one, check whether a code comment, commit message, ADR or an existing doc can hold the information instead.
+
+- Create a register only when all three apply: the information changes over time, it can't be derived from the codebase, and a recurring process needs to read it.
+- Each register is owned by one process guide. That guide says when to read the register and how to update it. A register with no owning process should be deleted.
+- Current state only. Remove an entry when it no longer applies, and let git history keep the record. No changelog sections, dated entries or "resolved" lists.
+- Fixed entry format: a table with the same fields for every entry, one line per field, defined once at the top. No prose sections beyond a short introduction.
+- Each entry ends with a condition the owning process can check (an upstream release, a fix landing), so entries don't sit unexamined.
+- Registers are exempt from the version and issue-reference rules in What Not to Include, because versions and issues are their content. Link public upstream issues (drupal.org, GitHub) in the entry. A register may also link the internal Jira ticket that tracks an entry, in its own Ticket column. Keep anything the public repository can't hold (such as a privately reported security issue) in the ticket, never in the register. Slack stays out.
 
 ## Formatting Rules
 
@@ -76,11 +88,11 @@ This applies consistently: `<SITENAME>`, `<ISSUE_NUMBER>`, `<YYYYMMDD>`, `<MAJOR
 
 - **No Slack channel references** of any kind — not client channels, not vendor channels, not internal team channels
 - **No dated inline notes** — notes like `> **Note (2024-04-15):**` go stale. If context is needed, strip the date and keep the content; if it's truly historical, it belongs in a commit message or ADR
-- **No ticket, PR, or issue number references** — they rot and become meaningless. Reference the concept or the relevant doc instead
-- **No internal Confluence, Atlassian, or Jira URLs** — this is a public repository
+- **No ticket, PR, or issue number references** — they rot and become meaningless. Reference the concept or the relevant doc instead. Registers may link upstream issues and internal tickets (see Registers)
+- **No internal Confluence, Atlassian, or Jira URLs** — this is a public repository. A register's Ticket column is the one exception (see Registers)
 - **No vendor-specific internal identifiers** (internal channel names, internal project keys, etc.)
 - **No credentials, tokens, API keys, or secrets** — always use `<PLACEHOLDER>` syntax in examples
-- **No hardcoded tool or library versions** - versions change frequently and make documentation stale. Reference the source of truth instead (composer.json, Dockerfile, .nvmrc, .devcontainer/devcontainer.json, etc.) or describe services generically ("the configured PHP version") without specific version numbers
+- **No hardcoded tool or library versions** - versions change frequently and make documentation stale. Reference the source of truth instead (composer.json, Dockerfile, .nvmrc, .devcontainer/devcontainer.json, etc.) or describe services generically ("the configured PHP version") without specific version numbers. Registers are exempt (see Registers)
 
 ## Security and Public Repo
 

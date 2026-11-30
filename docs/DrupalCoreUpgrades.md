@@ -53,17 +53,17 @@ Reviewing contrib separately from core release notes gives a clearer picture of 
 
 ### Identify Modules Blocked by the Current Core Constraint
 
-Update the core packages' constraints without running the update, so you can dry-run against the new constraint:
+Update the core packages' constraints without running the update, so you can dry-run against the new constraint. Keep the `@stable` flag: the root `minimum-stability` is `dev`, and without the flag Composer can resolve core to a dev branch:
 
 ```bash
-composer require drupal/core:~<MAJOR>.<MINOR>.0 drupal/core-recommended:~<MAJOR>.<MINOR>.0 drupal/core-composer-scaffold:~<MAJOR>.<MINOR>.0 --no-update
-composer require drupal/core-dev:~<MAJOR>.<MINOR>.0 --no-update --dev
+composer require drupal/core:~<MAJOR>.<MINOR>.0@stable drupal/core-recommended:~<MAJOR>.<MINOR>.0@stable drupal/core-composer-scaffold:~<MAJOR>.<MINOR>.0@stable --no-update
+composer require drupal/core-dev:~<MAJOR>.<MINOR>.0@stable --no-update --dev
 
 composer update -W --dry-run
 
 # Example:
-composer require drupal/core:~11.3.0 drupal/core-recommended:~11.3.0 drupal/core-composer-scaffold:~11.3.0 --no-update
-composer require drupal/core-dev:~11.3.0 --no-update --dev
+composer require drupal/core:~11.3.0@stable drupal/core-recommended:~11.3.0@stable drupal/core-composer-scaffold:~11.3.0@stable --no-update
+composer require drupal/core-dev:~11.3.0@stable --no-update --dev
 
 composer update -W --dry-run
 ```
@@ -88,7 +88,7 @@ For each module with an available major version, check:
 
 Set constraints for modules you decide to upgrade the same way as above (`composer require <PACKAGE>:<CONSTRAINT> --no-update`), re-running the dry run after each change to confirm it still resolves.
 
-> **Important:** Not every module with an available major version belongs in this upgrade. If a module needs significant discovery (a rewritten architecture, missing upgrade documentation, heavy custom code integration), defer it to its own ticket rather than expanding the scope of the core upgrade. Document deferred modules for follow-up.
+> **Important:** Not every module with an available major version belongs in this upgrade. If a module needs significant discovery (a rewritten architecture, missing upgrade documentation, heavy custom code integration), defer it to its own ticket rather than expanding the scope of the core upgrade. Add deferred modules to the [Dependency Register](DependencyRegister.md).
 
 ## Update Composer Constraints and Run the Update
 

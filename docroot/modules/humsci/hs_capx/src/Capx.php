@@ -8,6 +8,8 @@ use Drupal\Core\Database\Connection;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Logger\LoggerChannelFactoryInterface;
 use Drupal\Core\Site\Settings;
+use GuzzleHttp\Exception\GuzzleException;
+use GuzzleHttp\Exception\RequestException;
 
 /**
  * Service to test CAPx connection and import organization data.
@@ -19,21 +21,21 @@ class Capx {
    *
    * Can be overridden with $settings['CAP_API_URL'].
    */
-  const API_URL = 'https://api.stanford.edu';
+  const API_URL = 'https://api.med.stanford.edu';
 
   /**
    * Authentication url.
    *
    * Can be overridden with $settings['CAP_AUTH_URL'].
    */
-  const AUTH_URL = 'https://authz.stanford.edu/oauth/token';
+  const AUTH_URL = 'https://authz.med.stanford.edu/oauth2/token';
 
   /**
    * The actual CAP API.
    *
    * Can be overridden with $settings['CAP_PROFILES_URL'].
    */
-  const CAP_URL = 'https://cap.stanford.edu/cap-api/api/profiles/v1';
+  const CAP_URL = 'https://api.med.stanford.edu/profiles/v1';
 
   /**
    * CAPx API username.
@@ -76,6 +78,13 @@ class Capx {
    * @var \Drupal\Core\Logger\LoggerChannelInterface
    */
   protected $logger;
+
+  /**
+   * Profile counts already fetched in this request, keyed by CAP url.
+   *
+   * @var int[]
+   */
+  protected $profileCounts = [];
 
   /**
    * Capx constructor.
@@ -138,15 +147,63 @@ class Capx {
    *   API Url.
    * @param array $options
    *   Guzzle request options.
+   * @param string $method
+   *   HTTP method.
    *
    * @return bool|string
    *   Response string or false if failed.
+   *
+   * @throws \GuzzleHttp\Exception\GuzzleException
    */
-  protected static function getApiResponse($url, array $options = []) {
+  protected static function getApiResponse($url, array $options = [], string $method = 'GET') {
     /** @var \GuzzleHttp\ClientInterface $guzzle */
     $guzzle = \Drupal::service('http_client');
-    $response = $guzzle->request('GET', $url, $options);
+    try {
+      $response = $guzzle->request($method, $url, $options);
+    }
+    catch (GuzzleException $e) {
+      // The CAP gateway reports rate limits and its own failures in headers,
+      // which tell those apart from bad credentials or a CAP API error.
+      // Connection failures have no response but are logged too. The
+      // exception is rethrown so callers stop instead of importing with
+      // missing urls.
+      $response = $e instanceof RequestException ? $e->getResponse() : NULL;
+      \Drupal::logger('capx')->error('CAP API request failed with status @status (X-Gateway-Limit: @limit, X-Gateway-Error: @error): @message', [
+        '@status' => $response ? $response->getStatusCode() : 'none',
+        '@limit' => $response ? ($response->getHeaderLine('X-Gateway-Limit') ?: 'none') : 'none',
+        '@error' => $response ? ($response->getHeaderLine('X-Gateway-Error') ?: 'none') : 'none',
+        '@message' => strtok($e->getMessage(), "\n"),
+      ]);
+      throw $e;
+    }
     return $response->getStatusCode() == 200 ? (string) $response->getBody() : FALSE;
+  }
+
+  /**
+   * Get the Guzzle options to request an access token.
+   *
+   * The CAP gateway only accepts the grant type in the POST body.
+   *
+   * @return array
+   *   Guzzle request options.
+   */
+  protected function getTokenRequestOptions(): array {
+    return [
+      'form_params' => ['grant_type' => 'client_credentials'],
+      'auth' => [$this->username, $this->password],
+    ];
+  }
+
+  /**
+   * Get the Guzzle options to authenticate a CAP API request.
+   *
+   * The CAP gateway only accepts the access token as a bearer token header.
+   *
+   * @return array
+   *   Guzzle request options.
+   */
+  protected function getAuthenticatedRequestOptions(): array {
+    return ['headers' => ['Authorization' => 'Bearer ' . $this->getAccessToken()]];
   }
 
   /**
@@ -193,11 +250,16 @@ class Capx {
    *   Total number of profiles.
    */
   public function getTotalProfileCount($url): int {
-    $token = $this->getAccessToken();
-    $response = self::getApiResponse("$url&ps=1&access_token=$token");
+    // The capx_tagging process plugin rebuilds every importer's urls for each
+    // row, so without this an import makes hundreds of identical requests,
+    // which the CAP gateway rate limits or leaves to time out.
+    if (isset($this->profileCounts[$url])) {
+      return $this->profileCounts[$url];
+    }
+    $response = self::getApiResponse("$url&ps=1", $this->getAuthenticatedRequestOptions());
     if ($response) {
       $response = json_decode($response, TRUE);
-      return $response['totalCount'] ?? 0;
+      return $this->profileCounts[$url] = (int) ($response['totalCount'] ?? 0);
     }
     return 0;
   }
@@ -209,11 +271,12 @@ class Capx {
    *   The connection was successful.
    */
   public function testConnection() {
-    $options = [
-      'query' => ['grant_type' => 'client_credentials'],
-      'auth' => [$this->username, $this->password],
-    ];
-    return self::getApiResponse(self::getAuthUrl(), $options);
+    try {
+      return self::getApiResponse(self::getAuthUrl(), $this->getTokenRequestOptions(), 'POST');
+    }
+    catch (GuzzleException $e) {
+      return FALSE;
+    }
   }
 
   /**
@@ -264,9 +327,8 @@ class Capx {
       return $cache->data;
     }
 
-    $options = ['query' => ['access_token' => $this->getAccessToken()]];
     // AA00 is the root level of all Stanford.
-    $result = self::getApiResponse(self::getApiUrl() . '/cap/v1/orgs/AA00', $options);
+    $result = self::getApiResponse(self::getApiUrl() . '/cap/v1/orgs/AA00', $this->getAuthenticatedRequestOptions());
 
     if ($result) {
       $result = json_decode($result, TRUE);
@@ -293,11 +355,7 @@ class Capx {
       return $cache->data['access_token'];
     }
 
-    $options = [
-      'query' => ['grant_type' => 'client_credentials'],
-      'auth' => [$this->username, $this->password],
-    ];
-    if ($result = self::getApiResponse(self::getAuthUrl(), $options)) {
+    if ($result = self::getApiResponse(self::getAuthUrl(), $this->getTokenRequestOptions(), 'POST')) {
       $result = json_decode($result, TRUE);
       $this->cache->set($cid, $result, time() + $result['expires_in'] - 60, [
         'capx',

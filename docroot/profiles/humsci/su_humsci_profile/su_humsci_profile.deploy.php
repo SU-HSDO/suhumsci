@@ -18,6 +18,8 @@
  * @see https://github.com/drush-ops/drush/blob/-/drush.api.php
  */
 
+use Drupal\node\NodeAccessRebuild;
+
 /**
  * Remove unused postcard image styles.
  */
@@ -133,4 +135,25 @@ function su_humsci_profile_deploy_11002(array &$sandbox): string {
     '%total' => $sandbox['total'],
     '%styles' => count($styles),
   ]);
+}
+
+/**
+ * Clear the node access rebuild flag set by view_unpublished.
+ *
+ * View Unpublished post-updates flag a node access rebuild on every site. Its
+ * grant changes only affect nodes with both published and unpublished
+ * translations, so the node_access records on single-language sites would not
+ * change. A rebuild across all sites takes hours and the warning is shown to
+ * site managers, so clear the flag instead.
+ */
+function su_humsci_profile_deploy_11003(): string {
+  if (\Drupal::moduleHandler()->moduleExists('content_translation')) {
+    return 'Content translation is enabled; left the node access rebuild flag as is.';
+  }
+  $node_access_rebuild = \Drupal::service(NodeAccessRebuild::class);
+  if (!$node_access_rebuild->needsRebuild()) {
+    return 'Node access rebuild flag was not set.';
+  }
+  $node_access_rebuild->setNeedsRebuild(FALSE);
+  return 'Cleared the node access rebuild flag.';
 }

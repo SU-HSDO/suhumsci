@@ -7,8 +7,8 @@ use Drupal\Core\Config\ConfigFactoryInterface;
 use Drupal\Core\Config\ConfigFactoryOverrideInterface;
 use Drupal\Core\Config\StorageInterface;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
-use Drupal\Core\Site\Settings;
 use Drupal\encrypt\Exception\EncryptException;
+use Drupal\hs_capx\Capx;
 use Drupal\key\Entity\Key;
 use Drupal\SwsDrush\Helpers\EnvironmentDetector;
 use Psr\Log\LoggerAwareTrait;
@@ -164,18 +164,15 @@ class ConfigOverrides implements ConfigFactoryOverrideInterface {
    * Split the CAP auth url into the migration group's base_uri and token_url.
    *
    * The migrations' auth endpoint is stored in the migration group
-   * configuration, separate from the capx service, so the auth url setting
-   * has to be applied here too. Without the setting, the migration group
-   * configuration is left as is.
+   * configuration, separate from the capx service. Overriding it here keeps
+   * the migrations on the same auth url as the capx service, so a change to
+   * the default or the settings.php override needs no configuration update.
    *
    * @return array
-   *   Keyed array with base_uri and token_url, or empty if the setting is not
-   *   set or invalid.
+   *   Keyed array with base_uri and token_url, or empty if the url is invalid.
    */
   protected function getAuthUrlParts(): array {
-    if (!$auth_url = Settings::get('CAP_AUTH_URL')) {
-      return [];
-    }
+    $auth_url = Capx::getAuthUrl();
     $parts = parse_url($auth_url);
     if (empty($parts['scheme']) || empty($parts['host'])) {
       $this->getLogger()->error('Invalid CAP auth url: @url', ['@url' => $auth_url]);

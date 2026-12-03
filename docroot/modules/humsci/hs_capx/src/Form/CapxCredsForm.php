@@ -2,6 +2,7 @@
 
 namespace Drupal\hs_capx\Form;
 
+use Drupal\Component\Plugin\Discovery\CachedDiscoveryInterface;
 use Drupal\Core\Cache\Cache;
 use Drupal\Core\Config\ConfigFactoryInterface;
 use Drupal\Core\Config\TypedConfigManagerInterface;
@@ -10,6 +11,7 @@ use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\Url;
 use Drupal\hs_capx\Capx;
 use Drupal\key\Entity\Key;
+use Drupal\migrate\Plugin\MigrationPluginManagerInterface;
 use Drupal\stanford_migrate\EventSubscriber\EventsSubscriber;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 
@@ -28,22 +30,31 @@ class CapxCredsForm extends ConfigFormBase {
   protected $capx;
 
   /**
+   * Migration plugin manager service.
+   *
+   * @var \Drupal\migrate\Plugin\MigrationPluginManagerInterface&\Drupal\Component\Plugin\Discovery\CachedDiscoveryInterface
+   */
+  protected $migrationPluginManager;
+
+  /**
    * {@inheritdoc}
    */
   public static function create(ContainerInterface $container) {
     return new static(
       $container->get('config.factory'),
       $container->get('config.typed'),
-      $container->get('capx')
+      $container->get('capx'),
+      $container->get('plugin.manager.migration')
     );
   }
 
   /**
    * {@inheritdoc}
    */
-  public function __construct(ConfigFactoryInterface $config_factory, TypedConfigManagerInterface $typedConfigManager, Capx $capx) {
+  public function __construct(ConfigFactoryInterface $config_factory, TypedConfigManagerInterface $typedConfigManager, Capx $capx, MigrationPluginManagerInterface&CachedDiscoveryInterface $migration_plugin_manager) {
     parent::__construct($config_factory, $typedConfigManager);
     $this->capx = $capx;
+    $this->migrationPluginManager = $migration_plugin_manager;
   }
 
   /**
@@ -149,7 +160,12 @@ class CapxCredsForm extends ConfigFormBase {
       ->set('status', TRUE)
       ->save();
 
-    Cache::invalidateTags(['migration_plugins']);
+    // Whether the migrations exist depends on config overrides that were built
+    // earlier in this request with the old credentials. Without a reset, the
+    // migration definitions are rebuilt from those, and the importers stay
+    // hidden until the next cache rebuild.
+    $this->configFactory->reset();
+    $this->migrationPluginManager->clearCachedDefinitions();
   }
 
 }

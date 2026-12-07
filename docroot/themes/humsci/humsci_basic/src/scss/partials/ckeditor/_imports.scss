@@ -401,33 +401,21 @@
       @include table-head-row;
     }
 
-    tr:nth-child(even) {
+    // Scope zebra striping to body rows only, so a multi-row thead's
+    // second <tr> (which is :nth-child(even)) keeps its header background.
+    tbody tr:nth-child(even) {
       @include table-row;
     }
   }
 
-  blockquote:nth-child(n) {
+  blockquote {
     @include hb-blockquote;
-    overflow: visible;
-    font-size: 24px;
+
+    display: block;
     font-style: normal;
 
-    @include grid-media-min('lg') {
-      font-size: 28px;
-    }
-
-    padding: 40px 36px !important;
-
-    &::before,
-    &::after {
-      background-color: transparent;
-      width: 36px !important;
-      height: 31px !important;
-    }
-
-    &::before {
-      left: -12px !important;
-      top: 14px !important;
+    &::before, &::after {
+      width: auto;
     }
   }
 

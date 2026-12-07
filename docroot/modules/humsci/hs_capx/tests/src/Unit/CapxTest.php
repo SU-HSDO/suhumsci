@@ -11,6 +11,7 @@ use Drupal\Core\DependencyInjection\ContainerBuilder;
 use Drupal\Core\Entity\EntityStorageBase;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Logger\LoggerChannelFactoryInterface;
+use Drupal\Core\Logger\LoggerChannelInterface;
 use Drupal\Core\Site\Settings;
 use Drupal\hs_capx\Capx;
 use Drupal\key\KeyInterface;
@@ -71,6 +72,7 @@ class CapxTest extends UnitTestCase {
 
     $logger = $this->createMock(LoggerChannelFactoryInterface::class);
     $logger->addLogger($this->createMock(Logger::class));
+    $logger->method('get')->willReturn($this->createMock(LoggerChannelInterface::class));
 
     $config_factory = $this->createMock(ConfigFactoryInterface::class);
     $config_factory->method('get')->willReturn($config_object);
@@ -96,10 +98,10 @@ class CapxTest extends UnitTestCase {
    */
   public function testStaticMethods() {
     $url = Capx::getWorkgroupUrl('test:group');
-    $this->assertEquals('https://cap.stanford.edu/cap-api/api/profiles/v1?privGroups=TEST:GROUP&filter=publications.featured:equals:true', $url);
+    $this->assertEquals('https://api.med.stanford.edu/profiles/v1?privGroups=TEST:GROUP&filter=publications.featured:equals:true', $url);
 
     $url = Capx::getOrganizationUrl('test', TRUE);
-    $this->assertEquals('https://cap.stanford.edu/cap-api/api/profiles/v1?orgCodes=TEST&includeChildren=true&filter=publications.featured:equals:true', $url);
+    $this->assertEquals('https://api.med.stanford.edu/profiles/v1?orgCodes=TEST&includeChildren=true&filter=publications.featured:equals:true', $url);
   }
 
   /**
@@ -139,14 +141,48 @@ class CapxTest extends UnitTestCase {
    * Tests failed credentials is handled well.
    */
   public function testFailedConnection() {
-    $request = $this->createMock(RequestInterface::class);
-    $response = $this->createMock(ResponseInterface::class);
+    $request = $this->createStub(RequestInterface::class);
+    $response = $this->createStub(ResponseInterface::class);
     $this->guzzle->method('request')
       ->withAnyParameters()
       ->willThrowException(new ClientException('Failed!', $request, $response));
 
-    $this->expectException(ClientException::class);
     $this->assertFalse($this->capx->testConnection());
+  }
+
+  /**
+   * Test the requests use the CAP gateway's authentication methods.
+   */
+  public function testGatewayAuthentication() {
+    $requests = [];
+    $this->guzzle->method('request')
+      ->willReturnCallback(function ($method, $url, $options) use (&$requests) {
+        $requests[] = [$method, $url, $options];
+        return new Response(200, [], json_encode([
+          'access_token' => 'foo',
+          'expires_in' => 3600,
+          'totalCount' => 20,
+        ]));
+      });
+    $this->capx->setUsername('client');
+    $this->capx->setPassword('secret');
+    $this->assertEquals(20, $this->capx->getTotalProfileCount(Capx::getWorkgroupUrl('test:group')));
+
+    [$method, $url, $options] = $requests[0];
+    $this->assertEquals('POST', $method);
+    $this->assertEquals(Capx::AUTH_URL, $url);
+    $this->assertEquals(['grant_type' => 'client_credentials'], $options['form_params']);
+    $this->assertEquals(['client', 'secret'], $options['auth']);
+    $this->assertArrayNotHasKey('query', $options);
+
+    [$method, $url, $options] = $requests[1];
+    $this->assertEquals('GET', $method);
+    $this->assertStringNotContainsString('access_token', $url);
+    $this->assertEquals('Bearer foo', $options['headers']['Authorization']);
+
+    // The count is only requested from the API once per url.
+    $this->capx->getTotalProfileCount(Capx::getWorkgroupUrl('test:group'));
+    $this->assertCount(2, $requests);
   }
 
   /**
@@ -208,13 +244,13 @@ class CapxTest extends UnitTestCase {
   public function guzzleRequestCallback($method, $url) {
     $body = [];
     switch ($url) {
-      case 'https://authz.stanford.edu/oauth/token':
+      case 'https://authz.med.stanford.edu/oauth2/token':
         $body = [
           'access_token' => $this->getRandomGenerator()->string(),
           'expires_in' => rand(1000, 9999),
         ];
         break;
-      case 'https://api.stanford.edu/cap/v1/orgs/AA00':
+      case 'https://api.med.stanford.edu/cap/v1/orgs/AA00':
         $body = json_decode(file_get_contents(__DIR__ . '/orgs.json'), TRUE);
         break;
     }

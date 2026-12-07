@@ -19,9 +19,9 @@ The `hs_capx` module imports people and publications from the Stanford Community
 
 | Endpoint | Setting | Default |
 |---|---|---|
-| Authentication | `CAP_AUTH_URL` | `https://authz.stanford.edu/oauth/token` |
-| Organizations API | `CAP_API_URL` | `https://api.stanford.edu` |
-| Profiles API | `CAP_PROFILES_URL` | `https://cap.stanford.edu/cap-api/api/profiles/v1` |
+| Authentication | `CAP_AUTH_URL` | `https://authz.med.stanford.edu/oauth2/token` |
+| Organizations API | `CAP_API_URL` | `https://api.med.stanford.edu` |
+| Profiles API | `CAP_PROFILES_URL` | `https://api.med.stanford.edu/profiles/v1` |
 
 The defaults are in `Capx.php`. Each can be overridden in `settings.php` so the H&S web team can respond to a CAP API endpoint change without a code deploy:
 
@@ -32,7 +32,9 @@ $settings['CAP_AUTH_URL'] = '<AUTH_URL>';
 $settings['CAP_AUTH_URL'] = 'https://auth.example.stanford.edu/oauth/token';
 ```
 
-`CAP_AUTH_URL` also sets the authentication endpoint for the migrations, so no separate `$config` override is needed.
+`CAP_AUTH_URL` also sets the authentication endpoint for the migrations, so no separate `$config` override is needed. The `base_uri` and `token_url` in the migration group configuration are always replaced at runtime.
+
+The CAP gateway requires the token request to be a POST with the grant type in the body, and the access token to be sent in an `Authorization: Bearer` header. It rejects tokens sent as a query parameter. Failed requests are logged to the `capx` channel with the status code and the gateway's `X-Gateway-Limit` and `X-Gateway-Error` headers.
 
 ### Override the Endpoints on an Acquia Environment
 

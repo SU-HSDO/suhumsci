@@ -114,6 +114,10 @@ class VisibilityRuleEvaluatorDatesTest extends KernelTestBase {
     $metadata = new CacheableMetadata();
     $this->assertSame($expected, $this->isHidden($field, $operator, $value, $metadata, $boundary));
     $this->assertSame($max_age ?? -1, $metadata->getCacheMaxAge());
+
+    // The flip time is also recorded as an absolute time, for the response.
+    $flip_tags = array_values(array_filter($metadata->getCacheTags(), fn (string $tag) => str_starts_with($tag, VisibilityRuleEvaluator::FLIP_CACHE_TAG_PREFIX)));
+    $this->assertSame($max_age === NULL ? [] : [VisibilityRuleEvaluator::FLIP_CACHE_TAG_PREFIX . (self::NOW + $max_age)], $flip_tags);
   }
 
   /**
@@ -134,10 +138,12 @@ class VisibilityRuleEvaluatorDatesTest extends KernelTestBase {
       // A range lasts through its end date, so ending today is still future.
       'range ending today is still future' => ['field_range', 'future', ['value' => '2030-06-10', 'end_value' => '2030-06-15'], TRUE, 19 * 3600],
       'range ended yesterday is past' => ['field_range', 'past', ['value' => '2030-06-10', 'end_value' => '2030-06-14'], TRUE, NULL],
-      // An all-day range stores bare dates like a date-only range, so it is
-      // compared the same way (these fail if all-day falls to the time parser).
-      'all-day range ending today is still future' => ['field_allday', 'future', ['value' => '2030-06-10', 'end_value' => '2030-06-15'], TRUE, 19 * 3600],
-      'all-day range starting tomorrow is future by start' => ['field_allday', 'future', ['value' => '2030-06-16', 'end_value' => '2030-06-20'], TRUE, 19 * 3600, 'start'],
+      // The all-day widget stores each day's first and last second in Los
+      // Angeles as UTC date-times, so 2030-06-10 to 2030-06-15 is stored as
+      // below and lasts until 23:59:59 local on its end day.
+      'all-day range ending today is still future' => ['field_allday', 'future', ['value' => '2030-06-10T07:00:00', 'end_value' => '2030-06-16T06:59:59'], TRUE, 19 * 3600 - 1],
+      'all-day range ended yesterday is past' => ['field_allday', 'past', ['value' => '2030-06-10T07:00:00', 'end_value' => '2030-06-15T06:59:59'], TRUE, NULL],
+      'all-day range starting tomorrow is future by start' => ['field_allday', 'future', ['value' => '2030-06-16T07:00:00', 'end_value' => '2030-06-21T06:59:59'], TRUE, 19 * 3600, 'start'],
       'timestamp in the future' => ['field_stamp', 'future', self::NOW + 60, TRUE, 60],
       'timestamp in the past' => ['field_stamp', 'past', self::NOW - 60, TRUE, NULL],
       'smart date ending in the future' => ['field_smart', 'future', ['value' => self::NOW - 3600, 'end_value' => self::NOW + 1800], TRUE, 1800],

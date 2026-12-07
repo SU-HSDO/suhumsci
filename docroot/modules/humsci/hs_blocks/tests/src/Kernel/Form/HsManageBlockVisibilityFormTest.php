@@ -223,6 +223,40 @@ class HsManageBlockVisibilityFormTest extends KernelTestBase {
   }
 
   /**
+   * Tests switching from a date rule to a non-date field rebuilds cleanly.
+   *
+   * The Ajax field select posts the whole form, including the date operator
+   * still selected for the previous field. Core suppresses validation errors
+   * for an Ajax element that doesn't submit the form, so the rebuild goes
+   * ahead and offers the new field's operators.
+   */
+  public function testFieldChangeFromDateRule(): void {
+    $this->section->getComponent(self::BLOCK_UUID)->set('visibility_rule', ['field' => 'field_date', 'operator' => 'past']);
+    $node = Node::create(['type' => 'page', 'title' => 'Hello']);
+    $storage = $this->createMock(SectionStorageInterface::class);
+    $storage->method('getSection')->willReturn($this->section);
+    $storage->method('getContextsDuringPreview')->willReturn(['layout_builder.entity' => EntityContext::fromEntity($node)]);
+
+    // The rebuild caches the form state, which is only allowed on a POST.
+    $this->container->get('request_stack')->getCurrentRequest()->setMethod('POST');
+    $form_state = (new FormState())
+      ->setMethod('POST')
+      ->setUserInput([
+        'form_id' => $this->form->getFormId(),
+        'field' => 'title',
+        'operator' => 'past',
+        '_triggering_element_name' => 'field',
+      ])
+      ->addBuildInfo('args', [$storage, 0, self::BLOCK_UUID, NULL]);
+    $form = $this->container->get('form_builder')->buildForm($this->form, $form_state);
+
+    $this->assertSame([], $form_state->getErrors());
+    $this->assertSame(['empty', 'not_empty'], array_keys($form['settings']['operator']['#options']));
+    // Nothing is saved until the editor selects Update.
+    $this->assertSame(['field' => 'field_date', 'operator' => 'past'], $this->getBlockRule());
+  }
+
+  /**
    * Validates the form with the given values.
    *
    * @param string $field

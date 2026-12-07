@@ -44,13 +44,14 @@ class VisibilityRuleEvaluator {
   const BOUNDARIES = ['start', 'end'];
 
   /**
-   * The 'datetime_type' value for an all-day date range.
+   * Prefix of the cache tag that records when a date rule next flips.
    *
-   * Mirrors DateRangeItem::DATETIME_TYPE_ALLDAY, inlined so a site with date
-   * fields but not the datetime_range module never has to load that class. An
-   * all-day value is stored as a bare date, the same as a date-only field.
+   * The tag holds the flip's Unix timestamp. Unlike a max-age, which is fixed
+   * relative to when the block was built, an absolute time is still right when
+   * the page comes out of the dynamic page cache or a render cache, so the
+   * response subscriber can always work out how long proxies may keep it.
    */
-  const ALLDAY_DATETIME_TYPE = 'allday';
+  const FLIP_CACHE_TAG_PREFIX = 'hs_blocks_visibility_flip:';
 
   /**
    * Constructs a new VisibilityRuleEvaluator.
@@ -154,6 +155,29 @@ class VisibilityRuleEvaluator {
   }
 
   /**
+   * Gets the seconds until the soonest date rule flip recorded in cache tags.
+   *
+   * @param string[] $cache_tags
+   *   The cache tags of a page, which carry the flip tags of its date rules.
+   *
+   * @return int|null
+   *   The seconds until the soonest upcoming flip, or NULL when there is none.
+   */
+  public function getFlipMaxAge(array $cache_tags): ?int {
+    $now = $this->time->getRequestTime();
+    $upcoming = [];
+    foreach ($cache_tags as $tag) {
+      if (str_starts_with($tag, self::FLIP_CACHE_TAG_PREFIX)) {
+        $flip = (int) substr($tag, strlen(self::FLIP_CACHE_TAG_PREFIX));
+        if ($flip > $now) {
+          $upcoming[] = $flip;
+        }
+      }
+    }
+    return $upcoming ? min($upcoming) - $now : NULL;
+  }
+
+  /**
    * Determines if a field is empty as the visitor would see it.
    *
    * Unlike isEmpty(), a field the visitor cannot view counts as empty (so a
@@ -219,6 +243,7 @@ class VisibilityRuleEvaluator {
       // page expires right when the rule flips. Merge (never replace) so a
       // shorter lifetime from elsewhere is kept.
       $metadata->setCacheMaxAge(Cache::mergeMaxAges($metadata->getCacheMaxAge(), min($upcoming) - $now));
+      $metadata->addCacheTags([self::FLIP_CACHE_TAG_PREFIX . min($upcoming)]);
     }
 
     // With several values, "future" = any still ahead; "past" is the opposite.
@@ -267,9 +292,9 @@ class VisibilityRuleEvaluator {
       }
 
       // Only datetime and daterange reach here; datetime_type says if there's a
-      // time. Date-only and all-day fields both store a bare date, no time.
-      $datetime_type = $items->getFieldDefinition()->getSetting('datetime_type');
-      $is_date_only = in_array($datetime_type, [DateTimeItem::DATETIME_TYPE_DATE, self::ALLDAY_DATETIME_TYPE], TRUE);
+      // time. Only date-only fields store a bare date: all-day ranges store the
+      // day's start and end times in UTC, so they are compared as date-times.
+      $is_date_only = $items->getFieldDefinition()->getSetting('datetime_type') === DateTimeItem::DATETIME_TYPE_DATE;
       if ($is_date_only) {
         // Date-only values start at midnight site time; a range end lasts to
         // the day's end.

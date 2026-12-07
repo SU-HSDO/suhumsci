@@ -2,7 +2,6 @@
 
 namespace Drupal\hs_blocks\EventSubscriber;
 
-use Drupal\Core\Cache\Cache;
 use Drupal\Core\Cache\CacheableMetadata;
 use Drupal\Core\Cache\CacheableResponseInterface;
 use Drupal\hs_blocks\VisibilityRuleEvaluator;
@@ -16,17 +15,6 @@ use Symfony\Component\HttpKernel\KernelEvents;
  * Hides Layout Builder components whose visibility rule matches.
  */
 class VisibilityRuleSubscriber implements EventSubscriberInterface {
-
-  /**
-   * The soonest date-rule flip max-age collected this request, or NULL.
-   *
-   * A date rule shortens its own block's cache life to the seconds until it
-   * flips. Only that value may reach the response, so it is collected here as
-   * the blocks build and forwarded once, never the page's whole bubbled
-   * max-age (which would needlessly shorten caching on pages that have no date
-   * rule at all).
-   */
-  protected ?int $dateRuleMaxAge = NULL;
 
   /**
    * Constructs a new VisibilityRuleSubscriber object.
@@ -75,17 +63,6 @@ class VisibilityRuleSubscriber implements EventSubscriberInterface {
     $is_hidden = $this->evaluator->isHidden($rule, $entity, $metadata);
     $event->getCacheableMetadata()->addCacheableDependency($metadata);
 
-    // A date rule is the only thing that shortens this metadata to a finite
-    // max-age; collect just that (the nearest flip across every rule) so
-    // onResponse can forward it to Varnish without touching the page's own
-    // lifetime. Value rules and past-only date rules stay permanent (-1).
-    $max_age = $metadata->getCacheMaxAge();
-    if ($max_age > 0) {
-      $this->dateRuleMaxAge = $this->dateRuleMaxAge === NULL
-        ? $max_age
-        : Cache::mergeMaxAges($this->dateRuleMaxAge, $max_age);
-    }
-
     if ($is_hidden) {
       // Don't let core build a block that is hidden.
       $event->setBuild([]);
@@ -98,32 +75,23 @@ class VisibilityRuleSubscriber implements EventSubscriberInterface {
    *
    * A date rule shortens its block's cache life, but core sends proxies the
    * fixed page max-age, not that shorter one, so a page behind Varnish stays
-   * stale until the date passes. Forwarding only the flip time collected while
-   * the blocks built (never the page's whole bubbled max-age) lets Varnish and
-   * the browser expire the page exactly when a date rule flips, and leaves a
-   * page that has no date rule on its normal lifetime.
+   * stale until the date passes. The flip time is read from the page's cache
+   * tags rather than collected while the blocks build, because a page served
+   * from the dynamic page cache or a render cache builds no blocks. Only the
+   * flip time is forwarded, never the page's whole bubbled max-age, so a page
+   * that has no date rule keeps its normal lifetime.
    *
    * @param \Symfony\Component\HttpKernel\Event\ResponseEvent $event
    *   The response event.
    */
   public function onResponse(ResponseEvent $event): void {
-    if (!$event->isMainRequest()) {
-      return;
-    }
-
-    // Read and clear the request's collected flip time, so the next request on
-    // this subscriber instance (a kernel test, or a persistent runner) starts
-    // clean even when it has no date rule of its own.
-    $max_age = $this->dateRuleMaxAge;
-    $this->dateRuleMaxAge = NULL;
-
-    // Nothing to forward without a finite, positive flip time.
-    if ($max_age === NULL || $max_age <= 0) {
-      return;
-    }
-
     $response = $event->getResponse();
-    if (!$response instanceof CacheableResponseInterface) {
+    if (!$event->isMainRequest() || !$response instanceof CacheableResponseInterface) {
+      return;
+    }
+
+    $max_age = $this->evaluator->getFlipMaxAge($response->getCacheableMetadata()->getCacheTags());
+    if ($max_age === NULL) {
       return;
     }
 

@@ -43,8 +43,8 @@ The rule never hides a block while editing a layout. Every block that has a visi
 
 - **Date and time fields** are stored in UTC and compared as exact moments.
 - **Date-only fields** have no time, so the date starts at midnight in the site timezone (set at **Configuration > Regional and Language > Regional Settings**).
-- **Date range and smart date fields** are compared by the boundary chosen in **Compare using**, defaulting to the end. Comparing the end means an event counts as past once it has ended; comparing the start means it counts as past once it has begun. A date-only range end lasts until the end of that day, and an all-day range is stored and compared the same as a date-only range. A recurring smart date stores each occurrence as a separate value, so all of them are compared, following the several-values rule below.
-- **Minute precision needs a stored time.** Only fields that store a time — event (smart date), date and time, and timestamp — flip to the minute (for example, hiding an RSVP block the moment an event starts). Date-only and all-day fields have no time, so they flip at midnight site-time for the start boundary and end of day for the end boundary, never at a chosen minute.
+- **Date range and smart date fields** are compared by the boundary chosen in **Compare using**, defaulting to the end. Comparing the end means an event counts as past once it has ended; comparing the start means it counts as past once it has begun. A date-only range end lasts until the end of that day. An all-day range stores the first and last second of its days in the editor's timezone, and is compared as those exact moments. A recurring smart date stores each occurrence as a separate value, so all of them are compared, following the several-values rule below.
+- **Minute precision needs a stored time.** Only fields that store a time — event (smart date), date and time, and timestamp — flip to the minute (for example, hiding an RSVP block the moment an event starts). Date-only and all-day fields have no chosen time, so they flip at the start of the day for the start boundary and the end of the day for the end boundary, never at a chosen minute.
 - **Fields with several values** match "is in the future" when any value is still ahead, and "is in the past" when none is. The two rules are always opposites.
 - **An empty date field** never hides the block with either date rule.
 - A date equal to the current time counts as past.
@@ -53,9 +53,9 @@ The rule never hides a block while editing a layout. Every block that has a visi
 
 The block is rebuilt whenever the content changes, because the rule adds the entity's cache tags. For date rules, the block's cache lifetime is shortened to the next date that changes the result, so the block appears or disappears right when the date passes — to the minute.
 
-Drupal's own page and dynamic page caches honor this shortened lifetime directly. Acquia's Varnish layer does not: it caches anonymous pages for the fixed page lifetime (`system.performance`'s page cache max-age), not the block's shorter one, so a page behind Varnish would otherwise stay stale until that long lifetime expired. To bridge this, a response subscriber forwards the flip time onto the response's `Cache-Control` (`s-maxage` and `max-age`) as each page is served, so Varnish and the browser expire the page exactly at the flip. No cron run or cache clear is involved, and the flip is immediate rather than delayed.
+Drupal's own page and dynamic page caches honor this shortened lifetime directly. Acquia's Varnish layer does not: it caches anonymous pages for the fixed page lifetime (`system.performance`'s page cache max-age), not the block's shorter one, so a page behind Varnish would otherwise stay stale until that long lifetime expired. To bridge this, a date rule records its next flip as a cache tag holding the flip's timestamp (`hs_blocks_visibility_flip:<timestamp>`). The tag bubbles up to the page like any other cache tag, and is kept when the page is served from the dynamic page cache or a render cache, where no blocks are built. As each page is served, a response subscriber reads the soonest upcoming flip from the page's cache tags and lowers the response's `Cache-Control` (`s-maxage` and `max-age`) to the seconds left until it, so Varnish expires the page at the flip. Acquia's Varnish uses `s-maxage` when it is present. No cron run or cache clear is involved.
 
-The subscriber forwards **only** a date rule's own flip time — collected from the rule as the blocks build — and never the page's whole bubbled max-age, so a page without a date rule keeps its normal cache lifetime, and it only ever shortens an already-cacheable response (it never makes an uncacheable page cacheable or lengthens a shorter lifetime set elsewhere).
+The subscriber forwards **only** a date rule's own flip time and never the page's whole bubbled max-age, so a page without a date rule keeps its normal cache lifetime. It only ever shortens an already-cacheable response: it never makes an uncacheable page cacheable or lengthens a shorter lifetime set elsewhere.
 
 > **Note:** Pages whose date rules are all in the past, or have no value, keep the normal cache lifetime — nothing is shortened or forwarded.
 
@@ -69,7 +69,7 @@ All code is in the `hs_blocks` module (`docroot/modules/humsci/hs_blocks/`).
 
 | What | Where |
 |---|---|
-| Rule evaluation and cache metadata (including shortening a date rule's max-age to its next flip) | `src/VisibilityRuleEvaluator.php` (service `hs_blocks.visibility_rule_evaluator`) |
+| Rule evaluation and cache metadata (including shortening a date rule's max-age to its next flip, and recording the flip as a cache tag) | `src/VisibilityRuleEvaluator.php` (service `hs_blocks.visibility_rule_evaluator`) |
 | Hiding the block on the live page, flagging it in the preview, and forwarding a date rule's flip time onto the response for Varnish | `src/EventSubscriber/VisibilityRuleSubscriber.php` |
 | The **Manage visibility** form | `src/Form/HsManageBlockVisibilityForm.php` |
 | Routes and contextual links | `hs_blocks.routing.yml`, `hs_blocks.links.contextual.yml` |

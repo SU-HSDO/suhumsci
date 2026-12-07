@@ -2,11 +2,13 @@
 
 namespace Drupal\Tests\hs_blocks\Kernel\EventSubscriber;
 
+use Drupal\Core\Cache\CacheableMetadata;
 use Drupal\Core\Cache\CacheableResponse;
 use Drupal\Core\Plugin\Context\EntityContext;
 use Drupal\field\Entity\FieldConfig;
 use Drupal\field\Entity\FieldStorageConfig;
 use Drupal\hs_blocks\EventSubscriber\VisibilityRuleSubscriber;
+use Drupal\hs_blocks\VisibilityRuleEvaluator;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\layout_builder\SectionComponent;
 use Drupal\node\Entity\Node;
@@ -174,23 +176,75 @@ class VisibilityRuleSubscriberTest extends KernelTestBase {
   }
 
   /**
+   * Builds a response carrying the long page max-age core sends proxies.
+   *
+   * @param string[] $cache_tags
+   *   The cache tags bubbled onto the page.
+   * @param int $max_age
+   *   The response's max-age.
+   *
+   * @return \Drupal\Core\Cache\CacheableResponse
+   *   The response.
+   */
+  protected function createResponse(array $cache_tags, int $max_age = 16588800): CacheableResponse {
+    $response = new CacheableResponse();
+    $response->getCacheableMetadata()->addCacheTags($cache_tags);
+    $response->setMaxAge($max_age);
+    return $response;
+  }
+
+  /**
    * Tests the bridge lowers the response to a date rule's next flip.
    */
   public function testResponseMaxAgeTightened(): void {
-    // A future date rule shortens the block's life to the seconds until it
-    // flips; onBuildLive collects that as the component builds.
+    // A future date rule records its flip time on the block's cache metadata,
+    // which bubbles up to the page's response.
     $now = \Drupal::time()->getRequestTime();
-    $this->buildComponent(['field' => 'field_stamp', 'operator' => 'future'], 'Soon', FALSE, $now + 60);
+    $build = $this->buildComponent(['field' => 'field_stamp', 'operator' => 'future'], 'Soon', FALSE, $now + 60);
 
-    $response = new CacheableResponse();
-    // Stand in for the long page max-age core sends proxies.
-    $response->setMaxAge(16588800);
+    $response = $this->createResponse([]);
+    $response->addCacheableDependency(CacheableMetadata::createFromRenderArray($build));
     $this->dispatchResponse($response);
 
     // s-maxage (Varnish) and max-age (browser) both expire at the flip.
     $this->assertSame(60, $response->getMaxAge());
     $this->assertSame('60', $response->headers->getCacheControlDirective('max-age'));
     $this->assertSame('60', $response->headers->getCacheControlDirective('s-maxage'));
+  }
+
+  /**
+   * Tests the flip still reaches the response when no block was built.
+   *
+   * A page served from the dynamic page cache, or with the entity view served
+   * from the render cache, builds no Layout Builder components, but still
+   * carries the cache tags they bubbled when it was first built.
+   */
+  public function testResponseMaxAgeTightenedWithoutBuild(): void {
+    $now = \Drupal::time()->getRequestTime();
+    $response = $this->createResponse([VisibilityRuleEvaluator::FLIP_CACHE_TAG_PREFIX . ($now + 120), 'node:1']);
+    $this->dispatchResponse($response);
+
+    $this->assertSame(120, $response->getMaxAge());
+    $this->assertSame('120', $response->headers->getCacheControlDirective('s-maxage'));
+  }
+
+  /**
+   * Tests the soonest upcoming flip wins, and passed flips are ignored.
+   */
+  public function testResponseSoonestUpcomingFlip(): void {
+    $now = \Drupal::time()->getRequestTime();
+    $response = $this->createResponse([
+      VisibilityRuleEvaluator::FLIP_CACHE_TAG_PREFIX . ($now - 30),
+      VisibilityRuleEvaluator::FLIP_CACHE_TAG_PREFIX . ($now + 3600),
+      VisibilityRuleEvaluator::FLIP_CACHE_TAG_PREFIX . ($now + 600),
+    ]);
+    $this->dispatchResponse($response);
+    $this->assertSame(600, $response->getMaxAge());
+
+    // A page whose only flip has passed keeps its lifetime.
+    $response = $this->createResponse([VisibilityRuleEvaluator::FLIP_CACHE_TAG_PREFIX . ($now - 30)]);
+    $this->dispatchResponse($response);
+    $this->assertSame(16588800, $response->getMaxAge());
   }
 
   /**
@@ -218,18 +272,16 @@ class VisibilityRuleSubscriberTest extends KernelTestBase {
    * Tests the bridge never raises a lifetime or makes a page cacheable.
    */
   public function testResponseMaxAgeNotRaised(): void {
-    $now = \Drupal::time()->getRequestTime();
+    $flip_tag = VisibilityRuleEvaluator::FLIP_CACHE_TAG_PREFIX . (\Drupal::time()->getRequestTime() + 3600);
 
     // A shorter lifetime set elsewhere wins over the rule's flip time.
-    $this->buildComponent(['field' => 'field_stamp', 'operator' => 'future'], 'Soon', FALSE, $now + 3600);
-    $short = new CacheableResponse();
-    $short->setMaxAge(30);
+    $short = $this->createResponse([$flip_tag], 30);
     $this->dispatchResponse($short);
     $this->assertSame(30, $short->getMaxAge());
 
     // An uncacheable response is never made cacheable.
-    $this->buildComponent(['field' => 'field_stamp', 'operator' => 'future'], 'Soon', FALSE, $now + 3600);
     $uncacheable = new CacheableResponse();
+    $uncacheable->getCacheableMetadata()->addCacheTags([$flip_tag]);
     $this->dispatchResponse($uncacheable);
     $this->assertNull($uncacheable->getMaxAge());
   }

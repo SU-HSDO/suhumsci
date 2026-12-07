@@ -29,4 +29,21 @@ class Acceptance extends Module {
     $this->assertArrayNotHasKey($header, $headers, sprintf('Header "%s" exists in the current response', $header));
   }
 
+  /**
+   * Gets a header of the current response.
+   *
+   * @param string $header
+   *   Header key.
+   *
+   * @return string|null
+   *   The header's value, or NULL when the response does not have it.
+   */
+  public function grabResponseHeader($header) {
+    /** @var \Codeception\Module\PhpBrowser $browser */
+    $browser = $this->getModule('PhpBrowser');
+    /** @var \Symfony\Component\BrowserKit\Response $response */
+    $response = $browser->client->getResponse();
+    return $response->getHeader($header);
+  }
+
 }

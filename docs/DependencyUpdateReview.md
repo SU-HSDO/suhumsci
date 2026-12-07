@@ -41,7 +41,7 @@ If a patch no longer applies, check whether the fix is now included upstream bef
 
 The same review steps above apply to Drupal core updates. Core version constraints should only allow patch releases through this automated process; minor and major core version upgrades are planned and performed manually, not through this PR.
 
-The core packages (`drupal/core`, `drupal/core-recommended`, `drupal/core-composer-scaffold`, `drupal/core-dev`) carry an `@stable` flag in `composer.json` (for example `~11.4.0@stable`). The root `minimum-stability` is `dev`, and without the flag Composer can resolve core to a dev branch such as `11.4.x-dev` when the branch head allows newer dependencies than the latest tag.
+The core packages (`drupal/core`, `drupal/core-recommended`, `drupal/core-composer-scaffold`, `drupal/core-vendor-hardening`, `drupal/core-dev`) carry an `@stable` flag in `composer.json` (for example `~11.4.0@stable`). The root `minimum-stability` is `dev`, and without the flag Composer can resolve core to a dev branch such as `11.4.x-dev` when the branch head allows newer dependencies than the latest tag.
 
 1. Confirm core resolved to a tagged release, not a dev branch. If the PR shows a commit hash instead of a version for core, check that the `@stable` flags are still in place.
 1. Check for changes to `default.services.yml` and determine whether the project should adopt them.

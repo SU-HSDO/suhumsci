@@ -56,13 +56,13 @@ Reviewing contrib separately from core release notes gives a clearer picture of 
 Update the core packages' constraints without running the update, so you can dry-run against the new constraint. Keep the `@stable` flag: the root `minimum-stability` is `dev`, and without the flag Composer can resolve core to a dev branch:
 
 ```bash
-composer require drupal/core:~<MAJOR>.<MINOR>.0@stable drupal/core-recommended:~<MAJOR>.<MINOR>.0@stable drupal/core-composer-scaffold:~<MAJOR>.<MINOR>.0@stable --no-update
+composer require drupal/core:~<MAJOR>.<MINOR>.0@stable drupal/core-recommended:~<MAJOR>.<MINOR>.0@stable drupal/core-composer-scaffold:~<MAJOR>.<MINOR>.0@stable drupal/core-vendor-hardening:~<MAJOR>.<MINOR>.0@stable --no-update
 composer require drupal/core-dev:~<MAJOR>.<MINOR>.0@stable --no-update --dev
 
 composer update -W --dry-run
 
 # Example:
-composer require drupal/core:~11.3.0@stable drupal/core-recommended:~11.3.0@stable drupal/core-composer-scaffold:~11.3.0@stable --no-update
+composer require drupal/core:~11.3.0@stable drupal/core-recommended:~11.3.0@stable drupal/core-composer-scaffold:~11.3.0@stable drupal/core-vendor-hardening:~11.3.0@stable --no-update
 composer require drupal/core-dev:~11.3.0@stable --no-update --dev
 
 composer update -W --dry-run
@@ -109,6 +109,8 @@ composer show <PACKAGE> --tree
 ```
 
 Review the changes to scaffolded files in `docroot` (`index.php`, `update.php`, `.htaccess`, `robots.txt`, `.gitignore`), including any new files scaffold adds.
+
+> **Note:** `docroot/core/install.php` is missing after every install or update. This is expected. The `drupal-core-vendor-hardening` entry in `composer.json` deletes it, along with test and documentation folders in vendor packages. Install sites with `drush sws:multisite:install` or `drush si`, not the browser installer.
 
 > **Note:** Composer updates from automated dependency review continue running against the base branch while a core upgrade branch is in progress and may pick up module updates already applied on the upgrade branch. Expect to resolve these conflicts when the upgrade branch is finally merged.
 

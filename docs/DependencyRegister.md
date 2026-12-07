@@ -7,7 +7,7 @@ An entry belongs here when either applies:
 - **Held version:** the `composer.json` constraint is narrower than the package's current major (an exact version or a tilde constraint) to avoid a known problem.
 - **Held major version:** a newer major version exists and the constraint has not been raised.
 
-Not listed: Drupal core, whose minor and major upgrades follow [Upgrading Drupal Core](DrupalCoreUpgrades.md), and libraries defined inline under `repositories` in `composer.json`, whose version is set there.
+Not listed: Drupal core and the `drupal/core-*` packages that track it, whose minor and major upgrades follow [Upgrading Drupal Core](DrupalCoreUpgrades.md), and libraries defined inline under `repositories` in `composer.json`, whose version is set there.
 
 Each entry has:
 

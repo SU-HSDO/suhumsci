@@ -56,6 +56,14 @@ const description = (hit) => {
 };
 
 /**
+ * The category label, as the Drupal search view shows it.
+ *
+ * The view relabels "Flexible Page" as "Page", and so does this. Records indexed
+ * before the bundle field was added fall back to the content type name.
+ */
+const category = (hit) => (first(hit.type) === 'Flexible Page' ? 'Page' : first(hit.type));
+
+/**
  * Link to a result, carrying the keywords along.
  *
  * Accordions and timelines on the target page read ?search= to expand the
@@ -106,12 +114,13 @@ export default (hit, query, queryParam) => {
   const mapLink = webUrl(first(hit.event_map_link));
   const speaker = first(hit.person_title);
   const body = description(hit);
+  const type = category(hit);
 
   return `
     <div class="hb-card hb-card--horizontal hb-card--horizontal--left">
       <div class="hb-card__wrapper">
         <div class="hb-card__content">
-          ${hit.type ? `<div class="hb-card__category"><div class="hb-single-category">${escapeHtml(first(hit.type))}</div></div>` : ''}
+          ${type ? `<div class="hb-card__category"><div class="hb-single-category">${escapeHtml(type)}</div></div>` : ''}
           <div class="hb-card__title"><h2>${href ? `<a href="${href}">${title}</a>` : title}</h2></div>
           ${subcontent.length ? `
           <div class="hb-card__subcontent">

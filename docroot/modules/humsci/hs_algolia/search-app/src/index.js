@@ -228,6 +228,7 @@ const pagination = (container, settings, onPageChange) => connectPagination(
               'title',
               'url',
               'type',
+              'bundle',
               'summary',
               'event_start',
               'event_location',

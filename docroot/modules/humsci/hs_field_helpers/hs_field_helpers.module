@@ -7,6 +7,7 @@
 
 use Drupal\Component\Utility\Html;
 use Drupal\Component\Utility\UrlHelper;
+use Drupal\Core\Cache\CacheableMetadata;
 use Drupal\Core\Entity\Display\EntityFormDisplayInterface;
 use Drupal\Core\Entity\Entity\EntityViewDisplay;
 use Drupal\Core\Entity\EntityInterface;
@@ -176,6 +177,10 @@ function _hs_field_helpers_cleanup_layout_builder(array &$variables) {
   if (!empty($variables['attributes']['data-layout-update-url'])) {
     return;
   }
+  // What is removed is never rendered, so its cache metadata would be lost.
+  // Keep it, so the page still varies, expires and invalidates with blocks that
+  // render nothing, such as a block hidden by a date-based visibility rule.
+  $cacheability = CacheableMetadata::createFromRenderArray($variables);
   foreach (Element::children($variables['content']) as $region) {
 
     // Some blocks such as a menu block don't have any output, but the layout
@@ -183,15 +188,18 @@ function _hs_field_helpers_cleanup_layout_builder(array &$variables) {
     // So lets find out if they are empty, and clean them up.
     foreach (Element::children($variables['content'][$region]) as $item_id) {
       if (empty($variables['content'][$region][$item_id]['#theme'])) {
+        $cacheability = $cacheability->merge(CacheableMetadata::createFromRenderArray($variables['content'][$region][$item_id]));
         unset($variables['content'][$region][$item_id]);
       }
     }
 
     // Clean up empty regions after we've cleaned up the blocks in the region.
     if (empty(Element::children($variables['content'][$region]))) {
+      $cacheability = $cacheability->merge(CacheableMetadata::createFromRenderArray($variables['content'][$region]));
       unset($variables['content'][$region]);
     }
   }
+  $cacheability->applyTo($variables);
 }
 
 /**

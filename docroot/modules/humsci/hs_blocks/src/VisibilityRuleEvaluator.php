@@ -149,6 +149,12 @@ class VisibilityRuleEvaluator {
     if (!self::isDateField($items->getFieldDefinition())) {
       return FALSE;
     }
+    // Like isFieldEmpty(), never let a rule act on a field the visitor cannot
+    // view: a date rule would otherwise flip a public block at that date, and
+    // so disclose it.
+    if (!$this->isFieldViewable($items, $metadata)) {
+      return FALSE;
+    }
     // Default to the end, so old rules and single-value fields are unchanged.
     $boundary = in_array($rule['boundary'] ?? NULL, self::BOUNDARIES, TRUE) ? $rule['boundary'] : 'end';
     return $this->isDateMatch($operator, $items, $metadata, $boundary);
@@ -193,9 +199,7 @@ class VisibilityRuleEvaluator {
    *   TRUE if the field holds nothing the visitor would see.
    */
   protected function isFieldEmpty(FieldItemListInterface $items, CacheableMetadata $metadata): bool {
-    $access = $items->access('view', NULL, TRUE);
-    $metadata->addCacheableDependency($access);
-    if (!$access->isAllowed() || $items->isEmpty()) {
+    if (!$this->isFieldViewable($items, $metadata) || $items->isEmpty()) {
       return TRUE;
     }
 
@@ -212,6 +216,26 @@ class VisibilityRuleEvaluator {
     }
 
     return FALSE;
+  }
+
+  /**
+   * Determines if the visitor can view a field.
+   *
+   * The result's cacheability is recorded, because a rule must be rebuilt
+   * when the access decision can change.
+   *
+   * @param \Drupal\Core\Field\FieldItemListInterface $items
+   *   The field values.
+   * @param \Drupal\Core\Cache\CacheableMetadata $metadata
+   *   Receives the cache metadata the access check depends on.
+   *
+   * @return bool
+   *   TRUE if the visitor can view the field.
+   */
+  protected function isFieldViewable(FieldItemListInterface $items, CacheableMetadata $metadata): bool {
+    $access = $items->access('view', NULL, TRUE);
+    $metadata->addCacheableDependency($access);
+    return $access->isAllowed();
   }
 
   /**

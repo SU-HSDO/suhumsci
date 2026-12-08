@@ -63,6 +63,8 @@ The subscriber forwards **only** a date rule's own flip time and never the page'
 
 A rule that cannot be evaluated never hides a block. This covers a field that was deleted, a bundle that does not have the field, an unknown operator, and a date rule on a field that is not a date field.
 
+A rule also never acts on a field the visitor cannot view, so a rule cannot disclose a restricted field's date. For *is empty* and *is not empty* the field counts as empty; a date rule on such a field never hides the block.
+
 ## Where the Code Lives
 
 All code is in the `hs_blocks` module (`docroot/modules/humsci/hs_blocks/`).

@@ -96,11 +96,25 @@ class VisibilityRuleSubscriber implements EventSubscriberInterface {
     }
 
     // Only tighten an already-cacheable response: never make an uncacheable
-    // page cacheable, and keep a shorter lifetime set elsewhere.
-    $current = $response->getMaxAge();
-    if ($current !== NULL && $current > $max_age) {
-      $response->setSharedMaxAge($max_age);
-      $response->setMaxAge($max_age);
+    // page cacheable, and keep a shorter lifetime set elsewhere. Each
+    // directive is lowered on its own, because a proxy layer may be allowed
+    // to cache longer than a browser, or the other way around.
+    $browser_max_age = $response->headers->getCacheControlDirective('max-age');
+    $shared_max_age = $response->headers->getCacheControlDirective('s-maxage');
+    if ($browser_max_age === NULL && $shared_max_age === NULL) {
+      return;
+    }
+
+    if ($browser_max_age !== NULL && $browser_max_age > $max_age) {
+      $response->headers->addCacheControlDirective('max-age', (string) $max_age);
+      // Varnish prefers s-maxage, so give it the flip when nothing set it.
+      $shared_max_age ??= $max_age;
+    }
+    // The shared directive is set or lowered, never raised. It is added
+    // directly because setSharedMaxAge() would also mark a private response
+    // public.
+    if ($shared_max_age !== NULL && $shared_max_age >= $max_age) {
+      $response->headers->addCacheControlDirective('s-maxage', (string) $max_age);
     }
   }
 

@@ -287,6 +287,48 @@ class VisibilityRuleSubscriberTest extends KernelTestBase {
   }
 
   /**
+   * Tests a shorter browser lifetime is kept when the shared one is lowered.
+   */
+  public function testResponseShorterBrowserMaxAgeKept(): void {
+    $now = \Drupal::time()->getRequestTime();
+    $response = $this->createResponse([VisibilityRuleEvaluator::FLIP_CACHE_TAG_PREFIX . ($now + 3600)], 30);
+    // A proxy layer may be allowed to cache longer than a browser.
+    $response->setSharedMaxAge(7200);
+    $this->dispatchResponse($response);
+
+    // Varnish is lowered to the flip, but the browser's shorter lifetime stays.
+    $this->assertSame('30', $response->headers->getCacheControlDirective('max-age'));
+    $this->assertSame('3600', $response->headers->getCacheControlDirective('s-maxage'));
+  }
+
+  /**
+   * Tests a shorter shared lifetime is kept when the browser one is lowered.
+   */
+  public function testResponseShorterSharedMaxAgeKept(): void {
+    $now = \Drupal::time()->getRequestTime();
+    $response = $this->createResponse([VisibilityRuleEvaluator::FLIP_CACHE_TAG_PREFIX . ($now + 3600)]);
+    $response->headers->addCacheControlDirective('s-maxage', '30');
+    $this->dispatchResponse($response);
+
+    $this->assertSame('3600', $response->headers->getCacheControlDirective('max-age'));
+    $this->assertSame('30', $response->headers->getCacheControlDirective('s-maxage'));
+  }
+
+  /**
+   * Tests the bridge never marks a private response public.
+   */
+  public function testResponsePrivateStaysPrivate(): void {
+    $now = \Drupal::time()->getRequestTime();
+    $response = $this->createResponse([VisibilityRuleEvaluator::FLIP_CACHE_TAG_PREFIX . ($now + 3600)], 7200);
+    $response->setPrivate();
+    $this->dispatchResponse($response);
+
+    $this->assertSame('3600', $response->headers->getCacheControlDirective('max-age'));
+    $this->assertTrue($response->headers->hasCacheControlDirective('private'));
+    $this->assertFalse($response->headers->hasCacheControlDirective('public'));
+  }
+
+  /**
    * Tests a response with no date rule in play is left alone.
    */
   public function testResponsePermanentUntouched(): void {

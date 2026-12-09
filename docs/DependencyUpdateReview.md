@@ -41,6 +41,9 @@ If a patch no longer applies, check whether the fix is now included upstream bef
 
 The same review steps above apply to Drupal core updates. Core version constraints should only allow patch releases through this automated process; minor and major core version upgrades are planned and performed manually, not through this PR.
 
+The core packages (`drupal/core`, `drupal/core-recommended`, `drupal/core-composer-scaffold`, `drupal/core-vendor-hardening`, `drupal/core-dev`) carry an `@stable` flag in `composer.json` (for example `~11.4.0@stable`). The root `minimum-stability` is `dev`, and without the flag Composer can resolve core to a dev branch such as `11.4.x-dev` when the branch head allows newer dependencies than the latest tag.
+
+1. Confirm core resolved to a tagged release, not a dev branch. If the PR shows a commit hash instead of a version for core, check that the `@stable` flags are still in place.
 1. Check for changes to `default.services.yml` and determine whether the project should adopt them.
 1. Check for changes to `default.settings.php` and determine whether the project should adopt them.
 1. Note any settings the new core version removes or deprecates so they can be cleaned up from the project's own settings files.
@@ -52,6 +55,13 @@ The same review steps above apply to Drupal core updates. Core version constrain
    # Example:
    composer require drupal/core-recommended:11.3.20 drupal/core:11.3.20 -W --dry-run
    ```
+
+## Review the Dependency Register
+
+The [Dependency Register](DependencyRegister.md) lists every direct dependency held back and what would let it move. Check it on each review:
+
+1. For each entry, check whether its Revisit When condition is met. If it is and the change is small, lift the hold in this PR. Otherwise, update the entry.
+1. Compare the PR's "Outdated Direct Composer Dependencies" list and any exact or tilde constraints in `composer.json` against the register. Add an entry for anything held back that isn't listed, and remove entries that no longer apply.
 
 ## Run the Update Manually
 
@@ -78,4 +88,5 @@ If a module needs more extensive review or manual work to upgrade safely, do not
 1. Update `composer.lock` to match, reverting it back to the version already in use.
 1. Run `composer update -W` again to confirm the rest of the update still resolves cleanly with the module locked.
 1. Discard any configuration changes an update hook for that module may have already applied.
-1. Merge the rest of the update, and file a follow-up task documenting what the review found so the manual upgrade has context later.
+1. Add an entry to the [Dependency Register](DependencyRegister.md) with the reason and what would let the module move.
+1. Merge the rest of the update. File a follow-up task only when the upgrade needs work beyond waiting on upstream, such as a patch or custom code changes.

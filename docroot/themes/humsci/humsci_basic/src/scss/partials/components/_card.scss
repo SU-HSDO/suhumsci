@@ -90,7 +90,11 @@ $container-medium: hb-calculate-rems(768px);
   }
 
   @include hb-traditional {
-    margin-block-end: hb-spacing-width('xxxs');
+    margin-block-end: hb-calculate-rems(12px);
+
+    @container card (width > #{$container-small}) {
+      margin-block-end: hb-calculate-rems(16px);
+    }
   }
 
   .hb-card--horizontal &,
@@ -217,7 +221,7 @@ $container-medium: hb-calculate-rems(768px);
 
     @include hb-traditional {
       @container card (width > #{$container-horizontal-card}) {
-        padding: 0 0 0 hb-calculate-rems(20px);
+        padding: hb-calculate-rems(8px) 0 0 hb-calculate-rems(24px);
       }
     }
   }
@@ -231,7 +235,7 @@ $container-medium: hb-calculate-rems(768px);
 
     @include hb-traditional {
       @container card (width > #{$container-horizontal-card}) {
-        padding: 0 hb-calculate-rems(20px) 0 0;
+        padding: hb-calculate-rems(8px) hb-calculate-rems(24px) 0 0;
       }
     }
   }
@@ -249,7 +253,19 @@ $container-medium: hb-calculate-rems(768px);
   }
 
   @include hb-traditional {
-    margin-block-end: hb-spacing-width('xxs');
+    margin-block-end: hb-calculate-rems(8px);
+
+    @container card (width > #{$container-small}) {
+      margin-block-end: hb-calculate-rems(10px);
+    }
+  }
+
+  .hb-card--horizontal & {
+    @include hb-traditional {
+      @container card (width > #{$container-horizontal-card}) {
+        margin-block-end: hb-calculate-rems(12px);
+      }
+    }
   }
 
   h2,
@@ -323,8 +339,10 @@ $container-medium: hb-calculate-rems(768px);
   }
 
   @include hb-traditional {
-    &:not(:last-child) {
-      margin-bottom: hb-calculate-rems(10px);
+    margin-block-end: hb-calculate-rems(8px);
+
+    @container card (width > #{$container-small}) {
+      margin-block-end: hb-calculate-rems(10px);
     }
   }
 }
@@ -334,6 +352,12 @@ $container-medium: hb-calculate-rems(768px);
   align-items: center;
   width: 100%; // large area to click
   position: relative;
+
+  @include hb-traditional {
+    @container card (width > #{$container-horizontal-card}) {
+      margin-block-start: hb-calculate-rems(4px);
+    }
+  }
 
   .views-field {
     width: 100%;

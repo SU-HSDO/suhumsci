@@ -13,67 +13,71 @@
 {% endif %}
 
 <div{{ attributes }}>
+  <div class="hb-card__wrapper">
 
-  {% if image %}
-    <div class="hb-card__graphics">
-      <div class="hb-card__img">
-        {{ image }}
+    {% if image %}
+      <div class="hb-card__graphics">
+        <div class="hb-card__img">
+          {{ image }}
+        </div>
       </div>
-    </div>
-  {% endif %}
-
-  <div class="hb-card__content">
-    {% if category %}
-        <div class="hb-card__category">{{ category }}</div>
     {% endif %}
 
-    {% if title %}
-      <div class="hb-card__title">
-      {% set title_content %}
-        {% if href %}
-          <a href="{{ href }}">{{ title }}</a>
-        {% else %}
-          {{ title }}
+    {% if category or title or subcontent or description or author or year %}
+      <div class="hb-card__content">
+        {% if category %}
+            <div class="hb-card__category">{{ category }}</div>
         {% endif %}
-      {% endset %}
-      {% if title|render matches '/<\\/h\\d>/' %}
-        {{ title_content }}
-      {% else %}
-        <{{ heading_tag }}>
-          {{ title_content }}
-        </{{ heading_tag }}>
-      {% endif %}
-      </div>
-    {% endif %}
 
-    {% if subcontent %}
-      <div class="hb-card__subcontent">
-        {% if subcontent['#sources'] %}
-          {% for field in subcontent['#sources'] %}
-            {% if field %}
-              <div class="hb-card__subcontent-item">
-                {{ field }}
-              </div>
+        {% if title %}
+          <div class="hb-card__title">
+          {% set title_content %}
+            {% if href %}
+              <a href="{{ href }}">{{ title }}</a>
+            {% else %}
+              {{ title }}
             {% endif %}
-          {% endfor %}
-        {% else %}
-          <div class="hb-card__subcontent-item">
-            {{ subcontent }}
+          {% endset %}
+          {% if title|render matches '/<\\/h\\d>/' %}
+            {{ title_content }}
+          {% else %}
+            <{{ heading_tag }}>
+              {{ title_content }}
+            </{{ heading_tag }}>
+          {% endif %}
           </div>
         {% endif %}
+
+        {% if subcontent %}
+          <div class="hb-card__subcontent">
+            {% if subcontent['#sources'] %}
+              {% for field in subcontent['#sources'] %}
+                {% if field %}
+                  <div class="hb-card__subcontent-item">
+                    {{ field }}
+                  </div>
+                {% endif %}
+              {% endfor %}
+            {% else %}
+              <div class="hb-card__subcontent-item">
+                {{ subcontent }}
+              </div>
+            {% endif %}
+          </div>
+        {% endif %}
+
+        {% if description %}
+          <div class="hb-card__description">{{ description }}</div>
+        {% endif %}
+
+        {% if author %}
+          <div class="hb-card__author">{{ author }}</div>
+        {% endif %}
+
+        {% if year %}
+          <div class="hb-card__year">{{ year }}</div>
+        {% endif %}
       </div>
-    {% endif %}
-
-    {% if description %}
-      <div class="hb-card__description">{{ description }}</div>
-    {% endif %}
-
-    {% if author %}
-      <div class="hb-card__author">{{ author }}</div>
-    {% endif %}
-
-    {% if year %}
-      <div class="hb-card__year">{{ year }}</div>
     {% endif %}
   </div>
 </div>

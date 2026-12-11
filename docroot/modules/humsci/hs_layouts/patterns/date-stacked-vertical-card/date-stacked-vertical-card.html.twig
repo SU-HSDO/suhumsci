@@ -19,93 +19,97 @@
 {% endif %}
 
 <div{{ attributes }}>
+  <div class="hb-card__wrapper">
 
-  {% if image or month or day %}
-    <div class="hb-card__graphics{% if month or day %} hb-card__graphics--has-date{% endif %}">
+    {% if image or month or day %}
+      <div class="hb-card__graphics{% if month or day %} hb-card__graphics--has-date{% endif %}">
 
-      {% if image %}
-        <div class="hb-card__img">
-          {{ image }}
-        </div>
-      {% endif %}
-
-      {% if month or day %}
-        <div class="hb-card__date-tile">
-          {% if month %}
-            <div class="hb-card__date-tile-month">{{ month }}</div>
-          {% endif %}
-
-          {% if day %}
-            <div class="hb-card__date-tile-day">{{ day }}</div>
-          {% endif %}
-        </div>
-      {% endif %}
-
-    </div>
-  {% endif %}
-
-  <div class="hb-card__content">
-    {% if category %}
-      <div class="hb-card__category">{{ category }}</div>
-    {% endif %}
-
-    {% if title %}
-      <div class="hb-card__title">
-        {% set title_content %}
-          {% if href %}
-            <a href="{{ href }}">{{ title }}</a>
-          {% else %}
-            {{ title }}
-          {% endif %}
-        {% endset %}
-        {% if title|render matches '/<\\/h\\d>/' %}
-          {{ title_content }}
-        {% else %}
-          <h2>
-            {{ title_content }}
-          </h2>
+        {% if image %}
+          <div class="hb-card__img">
+            {{ image }}
+          </div>
         {% endif %}
-      </div>
-    {% endif %}
 
-    {% if time %}
-      <div class="hb-card__subcontent">
-
-        {% if time['#sources'] %}
-          {% for field in time['#sources'] %}
-            {% if field %}
-              <div class="hb-card__subcontent-item hb-card__icon hb-card__icon--date">
-                {{ field }}
-              </div>
+        {% if month or day %}
+          <div class="hb-card__date-tile">
+            {% if month %}
+              <div class="hb-card__date-tile-month">{{ month }}</div>
             {% endif %}
-          {% endfor %}
-        {% else %}
-          {% if time %}
-            <div class="hb-card__subcontent-item hb-card__icon hb-card__icon--date">
-              {{ time }}
-            </div>
-          {% endif %}
+
+            {% if day %}
+              <div class="hb-card__date-tile-day">{{ day }}</div>
+            {% endif %}
+          </div>
         {% endif %}
 
       </div>
     {% endif %}
 
-    {% if location %}
-      <div class="hb-card__location hb-card__icon hb-card__icon--location">
-        {{ location }}
-      </div>
-    {% endif %}
+    {% if category or title or time or location or speaker or description %}
+      <div class="hb-card__content">
+        {% if category %}
+          <div class="hb-card__category">{{ category }}</div>
+        {% endif %}
 
-    {% if speaker %}
-      <div class="hb-card__highlighted hb-card__icon hb-card__icon--speaker">
-        {{ speaker }}
-      </div>
-    {% endif %}
+        {% if title %}
+          <div class="hb-card__title">
+            {% set title_content %}
+              {% if href %}
+                <a href="{{ href }}">{{ title }}</a>
+              {% else %}
+                {{ title }}
+              {% endif %}
+            {% endset %}
+            {% if title|render matches '/<\\/h\\d>/' %}
+              {{ title_content }}
+            {% else %}
+              <h2>
+                {{ title_content }}
+              </h2>
+            {% endif %}
+          </div>
+        {% endif %}
 
-    {% if description %}
-      <div class="hb-card__description">
-        {{ description }}
-      </div>
-    {% endif %}
+        {% if time %}
+          <div class="hb-card__subcontent">
+
+            {% if time['#sources'] %}
+              {% for field in time['#sources'] %}
+                {% if field %}
+                  <div class="hb-card__subcontent-item hb-card__icon hb-card__icon--date">
+                    {{ field }}
+                  </div>
+                {% endif %}
+              {% endfor %}
+            {% else %}
+              {% if time %}
+                <div class="hb-card__subcontent-item hb-card__icon hb-card__icon--date">
+                  {{ time }}
+                </div>
+              {% endif %}
+            {% endif %}
+
+          </div>
+        {% endif %}
+
+        {% if location %}
+          <div class="hb-card__location hb-card__icon hb-card__icon--location">
+            {{ location }}
+          </div>
+        {% endif %}
+
+        {% if speaker %}
+          <div class="hb-card__highlighted hb-card__icon hb-card__icon--speaker">
+            {{ speaker }}
+          </div>
+        {% endif %}
+
+        {% if description %}
+          <div class="hb-card__description">
+            {{ description }}
+          </div>
+        {% endif %}
+      {% endif %}
+    </div>
   </div>
 </div>

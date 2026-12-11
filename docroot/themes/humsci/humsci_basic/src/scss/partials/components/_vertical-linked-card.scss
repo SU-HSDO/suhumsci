@@ -111,10 +111,14 @@ $container-small: hb-calculate-rems(576px);
   }
 
   @include hb-traditional {
-    padding: hb-calculate-rems(16px);
+    padding: hb-calculate-rems(12px) hb-calculate-rems(16px);
     color: color('white', 'global');
     background-color: color('primary');
     margin: 0;
+
+    @container card (width > #{$container-small}) {
+      padding: hb-calculate-rems(16px) hb-calculate-rems(20px);
+    }
   }
 }
 
@@ -188,9 +192,12 @@ $container-small: hb-calculate-rems(576px);
   }
 
   @include hb-traditional {
-    padding: hb-calculate-rems(16px) hb-calculate-rems(16px)
-      hb-calculate-rems(28px);
+    padding: hb-calculate-rems(12px) hb-calculate-rems(16px) hb-calculate-rems(16px);
     background-color: color('tertiary-reversed');
+
+    @container card (width > #{$container-small}) {
+      padding: hb-calculate-rems(16px) hb-calculate-rems(20px) hb-calculate-rems(20px);
+    }
   }
 }
 

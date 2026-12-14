@@ -1,17 +1,8 @@
 diff --git a/config/schema/menu_link.schema.yml b/config/schema/menu_link.schema.yml
-index 283ce4421cf0b67126781a749cfef3b49f5b214b..2cb67d88a25a7fd27ba5fe39a8d6a3357d2517c3 100644
+index 27e95b5a677b71abc4985c7713da50b34df900a9..582cd757a8f2e53eff5d47855ad7b8b4f17eedd1 100644
 --- a/config/schema/menu_link.schema.yml
 +++ b/config/schema/menu_link.schema.yml
-@@ -24,7 +24,7 @@ field.storage_settings.menu_link:
-     menu_link_per_translation:
-       type: boolean
-       label: Expose a menu link per translation
--      
-+
- field.field_settings.menu_link:
-   type: mapping
-   label: 'Menu link settings'
-@@ -37,6 +37,9 @@ field.field_settings.menu_link:
+@@ -38,6 +38,9 @@ field.field_settings.menu_link:
      default_menu_parent:
        type: string
        label: 'Default menu parent'
@@ -22,20 +13,20 @@ index 283ce4421cf0b67126781a749cfef3b49f5b214b..2cb67d88a25a7fd27ba5fe39a8d6a335
  field.value.menu_link:
    type: mapping
 diff --git a/menu_link.install b/menu_link.install
-index c07c776dae01cc995542f19ffcfacbe264204c90..691ab46d05cea4a6c95e7d6948dc1190be493f8f 100644
+index 5228aa09e4e7f5f09164fd104e4ad078a9ec3b81..abf5ca99a066df9952c9aa5cdecd704af0e807af 100644
 --- a/menu_link.install
 +++ b/menu_link.install
-@@ -5,6 +5,7 @@
+@@ -6,6 +6,7 @@
   */
  
  use Drupal\Core\Database\Database;
 +use Drupal\Core\Entity\Sql\SqlContentEntityStorageException;
  
  /**
-  * Implements hook_theme().
-@@ -30,3 +31,108 @@ function menu_link_update_9201() {
-   ->condition('provider','', '=')
-   ->execute();
+  * Update menu link provider.
+@@ -20,3 +21,108 @@ function menu_link_update_9201() {
+     ->condition('provider', '', '=')
+     ->execute();
  }
 +
 +/**
@@ -143,10 +134,10 @@ index c07c776dae01cc995542f19ffcfacbe264204c90..691ab46d05cea4a6c95e7d6948dc1190
 +  }
 +}
 diff --git a/src/Plugin/Field/FieldType/MenuLinkItem.php b/src/Plugin/Field/FieldType/MenuLinkItem.php
-index 054492cc3a6dd7f6fa8525ad8c57adbebb54a541..6685a19c128b2090e4d8bcd3f09faaa74e7f2911 100644
+index 5d49121d636db72fad30b853ba4f510dd35a75a4..c26bf538bb3fc10889c865761a453ee1403e53f0 100644
 --- a/src/Plugin/Field/FieldType/MenuLinkItem.php
 +++ b/src/Plugin/Field/FieldType/MenuLinkItem.php
-@@ -100,6 +100,7 @@ class MenuLinkItem extends FieldItemBase {
+@@ -105,6 +105,7 @@ class MenuLinkItem extends FieldItemBase {
  
      $settings['available_menus'] = ['main'];
      $settings['default_menu_parent'] = 'main:';
@@ -154,7 +145,7 @@ index 054492cc3a6dd7f6fa8525ad8c57adbebb54a541..6685a19c128b2090e4d8bcd3f09faaa7
      return $settings;
    }
  
-@@ -136,6 +137,13 @@ class MenuLinkItem extends FieldItemBase {
+@@ -141,6 +142,13 @@ class MenuLinkItem extends FieldItemBase {
        '#options' => $parent_options,
      ];
  
@@ -168,16 +159,16 @@ index 054492cc3a6dd7f6fa8525ad8c57adbebb54a541..6685a19c128b2090e4d8bcd3f09faaa7
      return $form;
    }
  
-@@ -156,6 +164,8 @@ class MenuLinkItem extends FieldItemBase {
+@@ -161,6 +169,8 @@ class MenuLinkItem extends FieldItemBase {
        ->setSetting('default', '');
      $definitions['weight'] = DataDefinition::create('integer')
-       ->setLabel(t('Menu link weight'));
+       ->setLabel(new TranslatableMarkup('Menu link weight'));
 +    $definitions['expanded'] = DataDefinition::create('integer')
-+      ->setLabel(t('Show as Expanded'));
++      ->setLabel(new TranslatableMarkup('Show as Expanded'));
  
      return $definitions;
    }
-@@ -199,6 +209,14 @@ class MenuLinkItem extends FieldItemBase {
+@@ -204,6 +214,14 @@ class MenuLinkItem extends FieldItemBase {
        'type' => 'int',
      ];
  
@@ -192,16 +183,7 @@ index 054492cc3a6dd7f6fa8525ad8c57adbebb54a541..6685a19c128b2090e4d8bcd3f09faaa7
      return $schema;
    }
  
-@@ -288,7 +306,7 @@ class MenuLinkItem extends FieldItemBase {
-     if (!$this->values['menu_name']) {
-       return FALSE;
-     }
--    
-+
-     $entity = $this->getEntity();
-     $menu_definition['id'] = $this->getMenuPluginId($langcode);
- 
-@@ -310,6 +328,7 @@ class MenuLinkItem extends FieldItemBase {
+@@ -316,6 +334,7 @@ class MenuLinkItem extends FieldItemBase {
      $menu_definition['metadata']['langcode'] = $langcode;
      $menu_definition['metadata']['translatable'] = $entity->getEntityType()->isTranslatable();
      $menu_definition['provider'] = 'menu_link';
@@ -210,10 +192,10 @@ index 054492cc3a6dd7f6fa8525ad8c57adbebb54a541..6685a19c128b2090e4d8bcd3f09faaa7
      $url = $entity->toUrl('canonical');
      $menu_definition['route_name'] = $url->getRouteName();
 diff --git a/src/Plugin/Field/FieldWidget/MenuLinkWidget.php b/src/Plugin/Field/FieldWidget/MenuLinkWidget.php
-index 4cbaa3af2d2f7525ce5ab793dc6abd523ab0eeca..cc52660f41a1cf74e6123ff1fe7643fae5195728 100644
+index 9426d2166b8b6dede83c59e1d1919ddecd2c1862..04cba2408d473848e0c250b00eae0a21c820c2de 100644
 --- a/src/Plugin/Field/FieldWidget/MenuLinkWidget.php
 +++ b/src/Plugin/Field/FieldWidget/MenuLinkWidget.php
-@@ -153,6 +153,20 @@ class MenuLinkWidget extends WidgetBase {
+@@ -151,6 +151,20 @@ class MenuLinkWidget extends WidgetBase {
        '#description' => $this->t('Menu links with lower weights are displayed before links with higher weights.'),
      ];
  

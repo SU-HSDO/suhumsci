@@ -70,54 +70,19 @@ putenv('REAL_AES_ENCRYPTION=<ENCRYPTION_KEY>');
 
 ## Rotate the Encryption Key
 
-Changing `REAL_AES_ENCRYPTION` on its own makes every encrypted credential unreadable. Instead, move the credentials onto a temporary key that holds the old value, change the variable, then move them back. The scripts are in `scripts/encrypt-rotation/`. Each one runs on every site of an environment and writes logs to `scripts/encrypt-rotation/logs/`.
+Changing `REAL_AES_ENCRYPTION` on its own makes every encrypted credential unreadable, on every site at once. A rotation has to re-encrypt every Key entity that uses the **Encrypted Configuration** provider, on every site, while both the old and the new key are available. One way to do this is to add the old value as a second Acquia environment variable with a temporary key and encryption profile that read it, move each key onto that profile, change `REAL_AES_ENCRYPTION`, then move each key back to `real_aes`.
 
-> **Warning:** Do not deploy or merge to the development branch from step 2 until the new `key.key.hs_shield_key` is deployed. A deploy deletes the temporary encryption profile, and keys still on it can no longer be read. Copy no databases between environments and save no credentials on any site during the same window.
+> **Warning:** Do not deploy or merge to the development branch until the rotation is finished and the new `key.key.hs_shield_key` is deployed. A deploy deletes any temporary encryption profile that isn't in `config/default`, and the keys that use it can no longer be read. Copy no databases between environments and save no credentials on any site during the same window.
 
-### Prepare
+When you rotate the key:
 
-1. Generate a new key and store it, and the current key, in the team password manager. Keep the current key for as long as database backups taken before the rotation are kept.
+1. Store the new key, and the current key, in the team password manager. Keep the current key for as long as database backups taken before the rotation are kept.
 
     ```bash
     openssl rand -base64 48 | tr -dc 'A-Za-z0-9' | head -c 32
     ```
 
-1. Check the current state of every site:
-
-    ```bash
-    scripts/encrypt-rotation/run.sh inventory <ENV>
-
-    # Example:
-    scripts/encrypt-rotation/run.sh inventory prod
-    ```
-
-### Rotate Each Environment
-
-Rotate dev, then stage, then production. Finish every step on one environment before you start the next.
-
-1. Add the Acquia environment variable `REAL_AES_ENCRYPTION_OLD` with the **current** value.
-1. Move every encrypted key onto a temporary key that reads `REAL_AES_ENCRYPTION_OLD`:
-
-    ```bash
-    scripts/encrypt-rotation/run.sh step2 <ENV> --dry-run
-    scripts/encrypt-rotation/run.sh step2 <ENV>
-    ```
-
-1. Set `REAL_AES_ENCRYPTION` to the new value.
-1. Re-encrypt every key with the new value and delete the temporary key:
-
-    ```bash
-    scripts/encrypt-rotation/run.sh step4 <ENV> --dry-run
-    scripts/encrypt-rotation/run.sh step4 <ENV>
-    ```
-
-1. Run the inventory again and confirm every site shows the new key fingerprint and every key decrypts.
-1. Delete `REAL_AES_ENCRYPTION_OLD`.
-
-Both scripts stop at the first problem, verify every value after saving it, can be run again safely, and never print key values. Re-run only the sites that failed with `--sites <FILE>`.
-
-### Finish
-
+1. Use the same new key on dev, stage and production.
 1. Copy the `key_provider_settings.key_value` of `key.key.hs_shield_key` from any rotated site into `config/default/key.key.hs_shield_key.yml`, and deploy it.
 
     ```bash

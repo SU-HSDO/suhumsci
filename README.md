@@ -52,7 +52,6 @@ Custom code lives in several locations; there is no `web/` directory. How you ch
 | Codeception tests | `tests/codeception/` | Owned by this repo. See [Testing](docs/Testing.md). |
 | Codeception test artifacts | `artifacts/` | Generated test output, gitignored. |
 | Static analysis configs (PHPStan, PHPCS, Rector) | `phpstan.neon`, `phpcs.xml`, `rector.php` | Owned by this repo. See [Coding Standards](docs/CodingStandards.md). |
-| Operational scripts (encryption key rotation) | `scripts/` | Owned by this repo. Run from a local checkout against Acquia environments through drush aliases. See [Credentials](docs/Credentials.md). |
 | Drupal recipes | `recipes/` | Owned by this repo. Place custom and downloaded recipes here. |
 
 ### Module Ownership by Domain

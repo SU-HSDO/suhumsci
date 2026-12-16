@@ -10,7 +10,8 @@
  *   the pattern slots.
  *
  * Every slot is rendered once and kept only if it has content, so a slot
- * holding only empty field wrappers is skipped along with its divider.
+ * holding only empty field wrappers is skipped along with its divider. Media and
+ * icons count as content even without text.
  */
 #}
 {%- set slots = {} -%}
@@ -27,7 +28,7 @@
   text: text,
 } -%}
   {%- set markup = content|render -%}
-  {%- if markup|striptags(slot == 'image' ? '<img><picture><video>' : '')|trim is not empty -%}
+  {%- if markup|striptags('<img><picture><video><iframe><svg>')|trim is not empty -%}
     {%- set slots = slots|merge({(slot): markup}) -%}
   {%- endif -%}
 {%- endfor -%}
@@ -35,9 +36,8 @@
 
 {%- set classes = [
   'hb-people-card',
-  'hb-people-card--' ~ layout|default('vertical'),
+  'hb-people-card--' ~ layout,
   'hb-people-card--' ~ (variant == 'square' ? 'square' : 'circle'),
-  not slots.image ? 'hb-people-card--no-image',
 ] -%}
 
 <div{{ attributes.addClass(classes) }}>
@@ -68,7 +68,10 @@
           {% if contact_slots %}
             <div class="hb-people-card__contact">
               {% for slot in contact_slots %}
-                <div class="hb-people-card__contact-item hb-people-card__contact-item--{{ slot }}">{{ slots[slot] }}</div>
+                <div class="hb-people-card__contact-item hb-people-card__contact-item--{{ slot }}">
+                  {# One wrapper per slot keeps multiple fields beside the icon. #}
+                  <div>{{ slots[slot] }}</div>
+                </div>
               {% endfor %}
             </div>
           {% endif %}
@@ -76,7 +79,9 @@
       {% endif %}
 
       {% if slots.research %}
-        <div class="hb-people-card__group hb-people-card__research">{{ slots.research }}</div>
+        <div class="hb-people-card__group hb-people-card__research">
+          <div>{{ slots.research }}</div>
+        </div>
       {% endif %}
 
       {% if slots.links or slots.text %}

@@ -9,102 +9,83 @@
  * - image, name, title, email, phone, office, hours, research, links, text:
  *   the pattern slots.
  *
- * Every slot is rendered once into a variable and tested for content, so a
- * slot holding only empty field wrappers is skipped along with its divider.
+ * Every slot is rendered once and kept only if it has content, so a slot
+ * holding only empty field wrappers is skipped along with its divider.
  */
 #}
-{%- set layout = layout|default('vertical') -%}
-{%- set shape = variant in ['circle', 'square'] ? variant : 'circle' -%}
-
-{%- set image_markup = image|render -%}
-{%- set name_markup = name|render -%}
-{%- set title_markup = title|render -%}
-{%- set email_markup = email|render -%}
-{%- set phone_markup = phone|render -%}
-{%- set office_markup = office|render -%}
-{%- set hours_markup = hours|render -%}
-{%- set research_markup = research|render -%}
-{%- set links_markup = links|render -%}
-{%- set text_markup = text|render -%}
-
-{%- set has_image = image_markup|striptags('<img><picture><video>')|trim is not empty -%}
-{%- set has_name = name_markup|striptags|trim is not empty -%}
-{%- set has_title = title_markup|striptags|trim is not empty -%}
-{%- set has_email = email_markup|striptags|trim is not empty -%}
-{%- set has_phone = phone_markup|striptags|trim is not empty -%}
-{%- set has_office = office_markup|striptags|trim is not empty -%}
-{%- set has_hours = hours_markup|striptags|trim is not empty -%}
-{%- set has_research = research_markup|striptags|trim is not empty -%}
-{%- set has_links = links_markup|striptags|trim is not empty -%}
-{%- set has_text = text_markup|striptags|trim is not empty -%}
-{%- set has_contact = has_email or has_phone or has_office or has_hours -%}
+{%- set slots = {} -%}
+{%- for slot, content in {
+  image: image,
+  name: name,
+  title: title,
+  email: email,
+  phone: phone,
+  office: office,
+  hours: hours,
+  research: research,
+  links: links,
+  text: text,
+} -%}
+  {%- set markup = content|render -%}
+  {%- if markup|striptags(slot == 'image' ? '<img><picture><video>' : '')|trim is not empty -%}
+    {%- set slots = slots|merge({(slot): markup}) -%}
+  {%- endif -%}
+{%- endfor -%}
+{%- set contact_slots = ['email', 'phone', 'office', 'hours']|filter(slot => slots[slot]) -%}
 
 {%- set classes = [
   'hb-people-card',
-  'hb-people-card--' ~ layout,
-  'hb-people-card--' ~ shape,
-  not has_image ? 'hb-people-card--no-image',
+  'hb-people-card--' ~ layout|default('vertical'),
+  'hb-people-card--' ~ (variant == 'square' ? 'square' : 'circle'),
+  not slots.image ? 'hb-people-card--no-image',
 ] -%}
 
 <div{{ attributes.addClass(classes) }}>
   <div class="hb-people-card__wrapper">
-    {% if has_image %}
+    {% if slots.image %}
       <div class="hb-people-card__media">
-        <div class="hb-people-card__image">
-          {{ image_markup }}
-        </div>
+        <div class="hb-people-card__image">{{ slots.image }}</div>
       </div>
     {% endif %}
 
     <div class="hb-people-card__body">
-      {% if has_name %}
+      {% if slots.name %}
         <div class="hb-people-card__name">
-          {% if name_markup|render matches '/<\\/h\\d>/' %}
-            {{ name_markup }}
+          {% if slots.name matches '/<\\/h\\d>/' %}
+            {{ slots.name }}
           {% else %}
-            <{{ heading_tag|default('h2') }} class="hb-people-card__name-heading">{{ name_markup }}</{{ heading_tag|default('h2') }}>
+            {% set heading_tag = heading_tag|default('h2') %}
+            <{{ heading_tag }}>{{ slots.name }}</{{ heading_tag }}>
           {% endif %}
         </div>
       {% endif %}
 
-      {% if has_title or has_contact %}
-        <div class="hb-people-card__group hb-people-card__group--summary">
-          {% if has_title %}
-            <div class="hb-people-card__title">{{ title_markup }}</div>
+      {% if slots.title or contact_slots %}
+        <div class="hb-people-card__group">
+          {% if slots.title %}
+            <div class="hb-people-card__title">{{ slots.title }}</div>
           {% endif %}
-
-          {% if has_contact %}
+          {% if contact_slots %}
             <div class="hb-people-card__contact">
-              {% if has_email %}
-                <div class="hb-people-card__contact-item hb-people-card__contact-item--email">{{ email_markup }}</div>
-              {% endif %}
-              {% if has_phone %}
-                <div class="hb-people-card__contact-item hb-people-card__contact-item--phone">{{ phone_markup }}</div>
-              {% endif %}
-              {% if has_office %}
-                <div class="hb-people-card__contact-item hb-people-card__contact-item--office">{{ office_markup }}</div>
-              {% endif %}
-              {% if has_hours %}
-                <div class="hb-people-card__contact-item hb-people-card__contact-item--hours">{{ hours_markup }}</div>
-              {% endif %}
+              {% for slot in contact_slots %}
+                <div class="hb-people-card__contact-item hb-people-card__contact-item--{{ slot }}">{{ slots[slot] }}</div>
+              {% endfor %}
             </div>
           {% endif %}
         </div>
       {% endif %}
 
-      {% if has_research %}
-        <div class="hb-people-card__group hb-people-card__group--research">
-          <div class="hb-people-card__research">{{ research_markup }}</div>
-        </div>
+      {% if slots.research %}
+        <div class="hb-people-card__group hb-people-card__research">{{ slots.research }}</div>
       {% endif %}
 
-      {% if has_links or has_text %}
-        <div class="hb-people-card__group hb-people-card__group--extra">
-          {% if has_links %}
-            <div class="hb-people-card__links">{{ links_markup }}</div>
+      {% if slots.links or slots.text %}
+        <div class="hb-people-card__group">
+          {% if slots.links %}
+            <div class="hb-people-card__links">{{ slots.links }}</div>
           {% endif %}
-          {% if has_text %}
-            <div class="hb-people-card__text">{{ text_markup }}</div>
+          {% if slots.text %}
+            <div class="hb-people-card__text">{{ slots.text }}</div>
           {% endif %}
         </div>
       {% endif %}

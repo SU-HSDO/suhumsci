@@ -92,7 +92,8 @@ In April 2026 this repository moved from using BLT to SWS Drush Commands (SWSDC)
 ### Process Guides
 
 - [GitHub Codespaces Workflow](docs/CodespacesWorkflow.md)
-- [Release and Code Deployment](docs/CodeDeploy.md)
+- [Release and Code Deployment](docs/CodeDeploy.md) (regular and hotfix releases, production deployment)
+- [Hotfix and Security Releases](docs/CodeDeploy.md#create-a-hotfix-release) (ship a fix from the latest release tag without the unreleased work in `<major>.x`)
 - [Site Launch](docs/Launch.md)
 - [Provisioning a New Site](docs/NewSite.md)
 - [Copying a Site](docs/CopySite.md)

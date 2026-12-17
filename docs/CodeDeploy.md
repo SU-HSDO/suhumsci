@@ -15,6 +15,16 @@ This document outlines the release and deployment workflow for the HSDP applicat
 
 See also: [Branching Strategy](BranchingStrategy.md)
 
+## Release Types
+Release steps depend on the release type. Deployment steps are the same for both.
+
+| Type | Use when | Branches from | Release steps |
+|---|---|---|---|
+| Regular release | Shipping work already merged into `<major>.x` | `<major>.x` | [Create a New Release](#create-a-new-release) |
+| Hotfix release | A fix, such as a critical security update, must reach production without the unreleased work in `<major>.x` | The latest release tag | [Create a Hotfix Release](#create-a-hotfix-release) |
+
+After either release, follow [Deploy the Release Code Artifact to Production](#deploy-the-release-code-artifact-to-production).
+
 ## Requirements
 *See [H&S Development Requirements](DevelopmentRequirements.md)*
 

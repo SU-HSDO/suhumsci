@@ -35,7 +35,13 @@ The version number in `docroot/profiles/humsci/su_humsci_profile/su_humsci_profi
 
 ## Hotfix Releases
 
-When a fix must reach production before the work already merged into `<major>.x` is ready to ship, such as a critical security advisory, create a hotfix release. Branch from the latest release tag, release it through a pull request into `main`, then merge `main` back into `<major>.x` through a pull request. See [Create a Hotfix Release](CodeDeploy.md#create-a-hotfix-release).
+When a fix must reach production before the work already merged into `<major>.x` is ready to ship, such as a critical security advisory, create a hotfix release:
+
+- Branch from the latest release tag.
+- Squash-merge a release pull request from that branch into `main`.
+- Merge `main` back into `<major>.x` through a pull request, using a merge commit.
+
+See [Create a Hotfix Release](CodeDeploy.md#create-a-hotfix-release).
 
 ## Direct Merges to Main
 

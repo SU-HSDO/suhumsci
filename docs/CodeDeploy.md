@@ -135,7 +135,7 @@ Announce the new release in relevant Slack channels:
 
 ## Create a Hotfix Release
 
-Use a hotfix release when a fix must reach production before the work already merged into `<major>.x` is ready to ship, such as a critical security advisory. A hotfix branch starts from the latest release tag instead of `<major>.x`, so the release carries only the hotfix.
+Use a hotfix release when a fix must reach production before the work already merged into `<major>.x` is ready to ship, such as a critical security advisory. The hotfix branch starts from the latest release tag, so the release contains only the hotfix.
 
 ### Create the Hotfix Branch
 ```bash
@@ -145,28 +145,54 @@ composer install
 
 # Example:
 git fetch --tags origin
-git checkout -b HSD8-1234--security-updates 12.12.0
+git checkout -b 12.12.1-hotfix 12.12.0
 composer install
 ```
 
-The hotfix ticket can serve as the deployment ticket.
+Use the hotfix ticket as the deployment ticket.
 
 ### Apply the Fix
-- Make only the changes the hotfix needs.
-- For security updates, run `composer audit` and update each affected package by name, so unrelated packages stay at their released versions. Fix every advisory whose fixed version fits the existing constraint in `composer.json`, and list the rest in the release PR.
-- Check the commits merged into `<major>.x` since the release tag. Cherry-pick one only if production already depends on it, such as config that must match a credential change already made in production.
-- Verify the change locally, starting from a fresh site install on the release tag's code.
+1. Install the default site on the release tag's code before changing anything. The second `ci` must report no changes:
+	```bash
+	drush @default.local si su_humsci_profile -y
+	drush @default.local ci -y && drush @default.local ci -y
+	```
+1. Make only the changes the hotfix needs. Cherry-pick a commit from `<major>.x` only if the hotfix can't work without it.
+1. For security updates, follow [Update Packages for Security Advisories](#update-packages-for-security-advisories).
+1. Run database updates, export config, and import it twice. Commit any exported config. The second `ci` must report no changes:
+	```bash
+	drush @default.local updatedb -y
+	drush @default.local config-export -y
+	drush @default.local ci -y && drush @default.local ci -y
+	```
+1. Run `vendor/bin/phpcs` and `vendor/bin/phpstan` on changed PHP files, and run the tests. See [Testing](Testing.md).
+
+### Update Packages for Security Advisories
+1. List the advisories that affect the locked packages:
+	```bash
+	composer audit
+	```
+1. Update each affected package by name. If a package needs newer dependencies, add them by name. Don't use `--with-dependencies`; it also updates unrelated packages.
+	```bash
+	composer update <PACKAGE> <PACKAGE>
+
+	# Example:
+	composer update "drupal/core*" "symfony/*" drupal/samlauth
+	```
+1. If a fix needs a constraint change in `composer.json`, decide from the advisory's risk and whether the affected code is enabled. Change the constraint in the hotfix when the vulnerability is critical. Otherwise, defer it to its own ticket.
+1. Run `composer audit` again. List each remaining advisory, and why it remains, in the release PR.
 
 ### Release the Hotfix
 Follow the steps from [Update Version Numbers](#update-version-numbers) through [Notify Teams of Release](#notify-teams-of-release), with these differences:
 - Open the release PR from the hotfix branch into `main`.
 - Use the next patch version and the `patch` label.
 - State in the PR description that the release is a hotfix built from the release tag.
+- Merge the PR using a **squash merge** (not a merge commit), with the version number as the commit subject. The hotfix branch takes the place of a feature branch, and feature branches are squash-merged.
 
 Then take database backups and deploy as for any release.
 
 ### Merge Main Back into the Development Branch
-After the hotfix release PR is merged, bring `main` into `<major>.x` through a pull request:
+Merge `main` into `<major>.x` through a pull request after the hotfix release PR is merged. Do this before the next release, or the next release PR will conflict with `main`.
 ```bash
 git fetch origin
 git checkout -b <MERGE_BRANCH> origin/<major>.x
@@ -177,9 +203,15 @@ git fetch origin
 git checkout -b 12.12.1-merge-main origin/12.x
 git merge origin/main
 ```
-- If `composer.lock` conflicts, keep the `<major>.x` version and run the hotfix's `composer update` command again. Don't resolve `composer.lock` conflicts by hand.
-- Keep the version in `su_humsci_profile.info.yml` at `<major>.x-dev`.
-- Open the pull request into `<major>.x`.
+1. If `composer.lock` conflicts, keep the `<major>.x` version and rerun the hotfix's `composer update` command. Don't edit `composer.lock` by hand:
+	```bash
+	git checkout --ours composer.lock
+	composer update <PACKAGE> <PACKAGE>
+	git add composer.lock
+	```
+1. Confirm the version in `su_humsci_profile.info.yml` is still `<major>.x-dev`.
+1. Commit the merge, push, and open the pull request into `<major>.x`.
+1. Merge the PR using a **merge commit** (not squash merge), so `main` becomes part of the `<major>.x` history.
 
 ## Deploy the Release Code Artifact to Production
 

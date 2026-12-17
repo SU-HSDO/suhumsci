@@ -7,7 +7,6 @@ use Drupal\Core\Config\ConfigFactoryInterface;
 use Drupal\Core\Config\ConfigFactoryOverrideInterface;
 use Drupal\Core\Config\StorageInterface;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
-use Drupal\encrypt\Exception\EncryptException;
 use Drupal\hs_capx\Capx;
 use Drupal\key\Entity\Key;
 use Drupal\SwsDrush\Helpers\EnvironmentDetector;
@@ -66,8 +65,6 @@ class ConfigOverrides implements ConfigFactoryOverrideInterface {
    *
    * Override the CapX importer urls, add oauth credentials, and add field
    * tagging overrides to the importer.
-   *
-   * @throws \Drupal\encrypt\Exception\EncryptException
    */
   public function loadOverrides($names) {
     $overrides = [];
@@ -101,12 +98,18 @@ class ConfigOverrides implements ConfigFactoryOverrideInterface {
         $password = $key->getKeyValue();
       }
     }
-    catch (EncryptException $exception) {
+    catch (\Throwable $exception) {
+      // Without a readable key the migrations stay disabled. Throwing here
+      // would break every request that loads the migration groups, such as
+      // a wrong REAL_AES_ENCRYPTION value breaking the whole site.
       if (EnvironmentDetector::isLocalEnv()) {
         $this->getLogger()->notice('Encryption key not found for capx migrations. You will not be able to run these migrations without it.  Only needed if you are debugging these migrations.');
       }
       else {
-        throw $exception;
+        $this->getLogger()->error('Unable to read the CAP credentials key @key, so CAP imports are disabled: @message', [
+          '@key' => $config->get('password'),
+          '@message' => $exception->getMessage(),
+        ]);
       }
     }
 

@@ -3,10 +3,10 @@ langcode: en
 status: true
 dependencies:
   config:
-    - field.field.paragraph.hs_cmap_year.field_hs_cmap_year_qtr
-    - field.field.paragraph.hs_cmap_year.field_hs_cmap_year_year
     - field.field.paragraph.hs_cmap_year.field_hs_cmap_year_footnotes
     - field.field.paragraph.hs_cmap_year.field_hs_cmap_year_intro
+    - field.field.paragraph.hs_cmap_year.field_hs_cmap_year_qtr
+    - field.field.paragraph.hs_cmap_year.field_hs_cmap_year_year
     - paragraphs.paragraphs_type.hs_cmap_year
   module:
     - field_formatter_class
@@ -33,7 +33,6 @@ third_party_settings:
         open: false
         description: 'This content will display above the academic year'
         required_fields: false
-        formatter: closed
     group_hs_cmap_year_footnotes:
       children:
         - field_hs_cmap_year_footnotes
@@ -50,7 +49,6 @@ third_party_settings:
         open: false
         description: 'This content will display below the academic year'
         required_fields: false
-        formatter: closed
 id: paragraph.hs_cmap_year.default
 targetEntityType: paragraph
 bundle: hs_cmap_year

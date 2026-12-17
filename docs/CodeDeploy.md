@@ -96,7 +96,7 @@ composer install
 - Merge the PR using a **merge commit** (not squash merge).
 - The merge commit subject should be the version number (e.g., `12.1.1`).
 
-> **Note:** Syncing `main` back into the current `<major>.x` branch is not part of the release process. Every release branch is created from `<major>.x`, so `main` contains nothing that `<major>.x` does not already have. If a change is ever merged directly into `main` outside the normal release flow, follow the policy in [Branching Strategy](BranchingStrategy.md).
+> **Note:** Syncing `main` back into the current `<major>.x` branch is not part of the release process. Every release branch is created from `<major>.x`, so `main` contains nothing that `<major>.x` does not already have. Hotfix releases are the exception; see [Create a Hotfix Release](#create-a-hotfix-release). If a change is ever merged directly into `main` outside a release, follow the policy in [Branching Strategy](BranchingStrategy.md).
 
 ### Confirm Automation (Release PR Merge)
 When the release PR is merged into `main`, GitHub Actions automatically:
@@ -132,6 +132,54 @@ Announce the new release in relevant Slack channels:
 	> A new 12.1.1 release was created for suhumsci. The deployment to production will [take place momentarily / take place later tonight after hours]. Use the `<major>.x` branch as normal.
 
 > **Note:** The release has been created and the deployment artifact is ready, but production deployment has not yet occurred. The next step is to deploy to production, which is the true “point of no return”.
+
+## Create a Hotfix Release
+
+Use a hotfix release when a fix must reach production before the work already merged into `<major>.x` is ready to ship, such as a critical security advisory. A hotfix branch starts from the latest release tag instead of `<major>.x`, so the release carries only the hotfix.
+
+### Create the Hotfix Branch
+```bash
+git fetch --tags origin
+git checkout -b <HOTFIX_BRANCH> <LATEST_RELEASE_TAG>
+composer install
+
+# Example:
+git fetch --tags origin
+git checkout -b HSD8-1234--security-updates 12.12.0
+composer install
+```
+
+The hotfix ticket can serve as the deployment ticket.
+
+### Apply the Fix
+- Make only the changes the hotfix needs.
+- For security updates, run `composer audit` and update each affected package by name, so unrelated packages stay at their released versions. Fix every advisory whose fixed version fits the existing constraint in `composer.json`, and list the rest in the release PR.
+- Check the commits merged into `<major>.x` since the release tag. Cherry-pick one only if production already depends on it, such as config that must match a credential change already made in production.
+- Verify the change locally, starting from a fresh site install on the release tag's code.
+
+### Release the Hotfix
+Follow the steps from [Update Version Numbers](#update-version-numbers) through [Notify Teams of Release](#notify-teams-of-release), with these differences:
+- Open the release PR from the hotfix branch into `main`.
+- Use the next patch version and the `patch` label.
+- State in the PR description that the release is a hotfix built from the release tag.
+
+Then take database backups and deploy as for any release.
+
+### Merge Main Back into the Development Branch
+After the hotfix release PR is merged, bring `main` into `<major>.x` through a pull request:
+```bash
+git fetch origin
+git checkout -b <MERGE_BRANCH> origin/<major>.x
+git merge origin/main
+
+# Example:
+git fetch origin
+git checkout -b 12.12.1-merge-main origin/12.x
+git merge origin/main
+```
+- If `composer.lock` conflicts, keep the `<major>.x` version and run the hotfix's `composer update` command again. Don't resolve `composer.lock` conflicts by hand.
+- Keep the version in `su_humsci_profile.info.yml` at `<major>.x-dev`.
+- Open the pull request into `<major>.x`.
 
 ## Deploy the Release Code Artifact to Production
 

@@ -8,6 +8,12 @@
   {% set attributes = attributes.setAttribute('data-link-text', link_text) %}
 {% endif %}
 
+{% if href %}
+  {% set title %}
+    <a href="{{ href }}" class="hb-vertical-linked-card__title__link">{{ title }}</a>
+  {% endset %}
+{% endif %}
+
 <div{{ attributes }}>
   {% if image %}
     <div class="hb-vertical-linked-card__img">
@@ -15,21 +21,17 @@
     </div>
   {% endif %}
 
-  {% if title and href %}
+  {% if title %}
+    <div class="hb-vertical-linked-card__title">
     {% if title|render matches '/<\\/h\\d>/' %}
-      <a href="{{ href }}" class="hb-vertical-linked-card__title__link hb-heading-4">{{ title }}</a>
-    {% else %}
-      <{{ heading_tag }} class="hb-vertical-linked-card__title hb-heading-4">
-        <a href="{{ href }}" class="hb-vertical-linked-card__title__link">{{ title }}</a>
-      </{{ heading_tag }}>
-    {% endif %}
-  {% elseif title %}
-    {% if title|render matches '/<h\\d>/' %}
       {{ title }}
     {% else %}
-      <h2 class="hb-vertical-linked-card__title hb-heading-4">{{ title }}</h2>
+      <{{ heading_tag }}>
+        {{ title }}
+      </{{heading_tag}}>
     {% endif %}
-  {% endif %}
+    </div>
+  {% endif  %}
 
   {% if description %}
     <div class="hb-vertical-linked-card__description">

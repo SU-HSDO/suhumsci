@@ -17,35 +17,7 @@ $container-horizontal-card-wide: hb-calculate-rems(720px);
         // Image takes half of the card, content takes the other half.
         // stylelint-disable-next-line
         grid-template-areas: 'a a a a a a b b b b b b';
-
-        .hb-card__graphics {
-          @include hb-themes(('colorful', 'airy')) {
-            padding-right: hb-calculate-rems(20px);
-          }
-
-          @include hb-traditional {
-            padding-right: 0;
-          }
-        }
       }
-    }
-
-    .hb-card__content {
-      @include hb-themes(('colorful', 'airy')) {
-        @container card (width > #{$container-horizontal-card}) {
-          padding-left: hb-calculate-rems(12px);
-        }
-
-        @container card (width > #{$container-horizontal-card-wide}) {
-          padding-left: hb-calculate-rems(20px);
-        }
-      }
-
-      // @include hb-traditional {
-      //   @container card (width > #{$container-horizontal-card-wide}) {
-      //     padding-left: hb-calculate-rems(32px);
-      //   }
-      // }
     }
   }
 
@@ -55,35 +27,7 @@ $container-horizontal-card-wide: hb-calculate-rems(720px);
         // Image takes half of the card, content takes the other half.
         // stylelint-disable-next-line
         grid-template-areas: 'b b b b b b a a a a a a';
-
-        .hb-card__graphics {
-          @include hb-themes(('colorful', 'airy')) {
-            padding-left: hb-calculate-rems(20px);
-          }
-
-          @include hb-traditional {
-            padding-left: 0;
-          }
-        }
       }
-    }
-
-    .hb-card__content {
-      @include hb-themes(('colorful', 'airy')) {
-        @container card (width > #{$container-horizontal-card}) {
-          padding-right: hb-calculate-rems(12px);
-        }
-
-        @container card (width > #{$container-horizontal-card-wide}) {
-          padding-right: hb-calculate-rems(20px);
-        }
-      }
-
-      // @include hb-traditional {
-      //   @container card (width > #{$container-horizontal-card-wide}) {
-      //     padding-right: hb-calculate-rems(32px);
-      //   }
-      // }
     }
   }
 

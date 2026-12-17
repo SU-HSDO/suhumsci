@@ -38,7 +38,7 @@ The version number in `docroot/profiles/humsci/su_humsci_profile/su_humsci_profi
 When a fix must reach production before the work already merged into `<major>.x` is ready to ship, such as a critical security advisory, create a hotfix release:
 
 - Branch from the latest release tag.
-- Squash-merge a release pull request from that branch into `main`.
+- Squash-merge a release pull request from that branch into `main`. Mark the PR title and commit subject as a hotfix with its ticket, because the hotfix contains code that wasn't merged through any other pull request.
 - Merge `main` back into `<major>.x` through a pull request, using a merge commit.
 
 See [Create a Hotfix Release](CodeDeploy.md#create-a-hotfix-release).

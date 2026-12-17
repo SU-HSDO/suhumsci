@@ -137,37 +137,32 @@ Announce the new release in relevant Slack channels:
 
 Use a hotfix release when a fix must reach production before the work already merged into `<major>.x` is ready to ship, such as a critical security advisory. The hotfix branch starts from the latest release tag, so the release contains only the hotfix.
 
+> **Important:** A regular release only contains code that was already reviewed and merged through other pull requests. A hotfix release contains new code that wasn't. Label it as a hotfix in the branch name, PR title and merge commit, so reviewers and anyone reading the history know to review the full diff.
+
 ### Create the Hotfix Branch
 ```bash
 git fetch --tags origin
-git checkout -b <HOTFIX_BRANCH> <LATEST_RELEASE_TAG>
+git checkout -b <TICKET>--<VERSION>-hotfix <LATEST_RELEASE_TAG>
 composer install
 
 # Example:
 git fetch --tags origin
-git checkout -b 12.12.1-hotfix 12.12.0
+git checkout -b HSD8-1234--12.12.1-hotfix 12.12.0
 composer install
 ```
 
 Use the hotfix ticket as the deployment ticket.
 
-### Apply the Fix
-1. Install the default site on the release tag's code before changing anything. The second `ci` must report no changes:
-	```bash
-	drush @default.local si su_humsci_profile -y
-	drush @default.local ci -y && drush @default.local ci -y
-	```
-1. Make only the changes the hotfix needs. Cherry-pick a commit from `<major>.x` only if the hotfix can't work without it.
-1. For security updates, follow [Update Packages for Security Advisories](#update-packages-for-security-advisories).
-1. Run database updates, export config, and import it twice. Commit any exported config. The second `ci` must report no changes:
-	```bash
-	drush @default.local updatedb -y
-	drush @default.local config-export -y
-	drush @default.local ci -y && drush @default.local ci -y
-	```
-1. Run `vendor/bin/phpcs` and `vendor/bin/phpstan` on changed PHP files, and run the tests. See [Testing](Testing.md).
+### Install a Baseline Site
+Install the default site on the release tag's code before changing anything. The second `ci` must report no changes:
+```bash
+drush @default.local si su_humsci_profile -y
+drush @default.local ci -y && drush @default.local ci -y
+```
 
 ### Update Packages for Security Advisories
+Skip this section if the hotfix isn't a security update.
+
 1. List the advisories that affect the locked packages:
 	```bash
 	composer audit
@@ -182,12 +177,34 @@ Use the hotfix ticket as the deployment ticket.
 1. If a fix needs a constraint change in `composer.json`, decide from the advisory's risk and whether the affected code is enabled. Change the constraint in the hotfix when the vulnerability is critical. Otherwise, defer it to its own ticket.
 1. Run `composer audit` again. List each remaining advisory, and why it remains, in the release PR.
 
+### Make Code Changes
+Skip this section if the hotfix only updates packages.
+
+- Make only the changes the hotfix needs.
+- Cherry-pick a commit from `<major>.x` only if the hotfix can't work without it.
+
+### Verify the Hotfix
+1. Run database updates, export config, and import it twice. Commit any exported config. The second `ci` must report no changes:
+	```bash
+	drush @default.local updatedb -y
+	drush @default.local config-export -y
+	drush @default.local ci -y && drush @default.local ci -y
+	```
+1. Run `vendor/bin/phpcs` and `vendor/bin/phpstan` on changed PHP files, and run the tests. See [Testing](Testing.md).
+
 ### Release the Hotfix
 Follow the steps from [Update Version Numbers](#update-version-numbers) through [Notify Teams of Release](#notify-teams-of-release), with these differences:
 - Open the release PR from the hotfix branch into `main`.
 - Use the next patch version and the `patch` label.
-- State in the PR description that the release is a hotfix built from the release tag.
-- Merge the PR using a **squash merge** (not a merge commit), with the version number as the commit subject. The hotfix branch takes the place of a feature branch, and feature branches are squash-merged.
+- Title the PR with the version, the hotfix type, the ticket and a summary:
+	```text
+	<VERSION> | <Hotfix or Security Hotfix> | <TICKET>: <SUMMARY>
+
+	# Example:
+	12.12.1 | Security Hotfix | HSD8-1234: Drupal core security update (SA-CORE-2026-001)
+	```
+- Start the PR description by stating that the release is a hotfix built from the release tag, and that its changes were not merged through any other pull request.
+- Merge the PR using a **squash merge** (not a merge commit). Use the full PR title as the commit subject, not only the version number. The hotfix branch takes the place of a feature branch, and feature branches are squash-merged.
 
 Then take database backups and deploy as for any release.
 
@@ -195,12 +212,12 @@ Then take database backups and deploy as for any release.
 Merge `main` into `<major>.x` through a pull request after the hotfix release PR is merged. Do this before the next release, or the next release PR will conflict with `main`.
 ```bash
 git fetch origin
-git checkout -b <MERGE_BRANCH> origin/<major>.x
+git checkout -b <TICKET>--<VERSION>-merge-main origin/<major>.x
 git merge origin/main
 
 # Example:
 git fetch origin
-git checkout -b 12.12.1-merge-main origin/12.x
+git checkout -b HSD8-1234--12.12.1-merge-main origin/12.x
 git merge origin/main
 ```
 1. If `composer.lock` conflicts, keep the `<major>.x` version and rerun the hotfix's `composer update` command. Don't edit `composer.lock` by hand:
@@ -210,8 +227,14 @@ git merge origin/main
 	git add composer.lock
 	```
 1. Confirm the version in `su_humsci_profile.info.yml` is still `<major>.x-dev`.
-1. Commit the merge, push, and open the pull request into `<major>.x`.
-1. Merge the PR using a **merge commit** (not squash merge), so `main` becomes part of the `<major>.x` history.
+1. Commit the merge, push, and open the pull request into `<major>.x`. Title it after the hotfix:
+	```text
+	Merge <VERSION> <Hotfix or Security Hotfix> | <TICKET> into <major>.x
+
+	# Example:
+	Merge 12.12.1 Security Hotfix | HSD8-1234 into 12.x
+	```
+1. Merge the PR using a **merge commit** (not squash merge), with the PR title as the commit subject, so `main` becomes part of the `<major>.x` history.
 
 ## Deploy the Release Code Artifact to Production
 

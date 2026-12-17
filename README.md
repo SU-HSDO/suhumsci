@@ -80,6 +80,7 @@ In April 2026 this repository moved from using BLT to SWS Drush Commands (SWSDC)
 - [CAP Profiles Importer](docs/CapImporter.md)
 - [Coding Standards](docs/CodingStandards.md) (PHPStan, PHPCS, review patterns, etc.)
 - [Configuration Management](docs/Config.md)
+- [Credentials](docs/Credentials.md) (where credentials are stored, the encryption key, key rotation)
 - [Development Requirements](docs/DevelopmentRequirements.md)
 - [Documentation Standards](docs/DocumentationStandards.md)
 - [Frontend Patterns](docs/FrontendPatterns.md)
@@ -91,7 +92,8 @@ In April 2026 this repository moved from using BLT to SWS Drush Commands (SWSDC)
 ### Process Guides
 
 - [GitHub Codespaces Workflow](docs/CodespacesWorkflow.md)
-- [Release and Code Deployment](docs/CodeDeploy.md)
+- [Release and Code Deployment](docs/CodeDeploy.md) (regular and hotfix releases, production deployment)
+- [Hotfix and Security Releases](docs/CodeDeploy.md#create-a-hotfix-release) (ship a fix from the latest release tag without the unreleased work in `<major>.x`)
 - [Site Launch](docs/Launch.md)
 - [Provisioning a New Site](docs/NewSite.md)
 - [Copying a Site](docs/CopySite.md)
@@ -136,7 +138,7 @@ GitHub Codespaces provides a cloud-based development environment with all depend
 1. Clone the repository and check out the current major development branch, for example `12.x`.
 1. Run `composer install`
 1. Run `drush sws:multisite:settings`
-1. Run `drush sws:keys`
+1. Run `drush sws:keys`. It does not provide the encryption key for stored credentials. See [Use the Encryption Key Locally](docs/Credentials.md#use-the-encryption-key-locally).
 1. Create or modify `drush/local.drush.yml` and add your local database settings and Acquia API key details. If used previously, your Acquia key can be found with `cat ~/.acquia/cloud_api.conf`. Otherwise log in to Acquia to create a new one.
    ```yaml
    command:

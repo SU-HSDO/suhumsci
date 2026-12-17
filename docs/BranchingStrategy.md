@@ -33,9 +33,19 @@ This document describes the active branching model for the HSDP application, ori
 
 The version number in `docroot/profiles/humsci/su_humsci_profile/su_humsci_profile.info.yml` on the current `<major>.x` branch should always reflect the development branch as `<major>.x-dev` (e.g., `12.x-dev`). If you ever merge `main` into `<major>.x` directly, verify this value remains `<major>.x-dev` afterward.
 
+## Hotfix Releases
+
+When a fix must reach production before the work already merged into `<major>.x` is ready to ship, such as a critical security advisory, create a hotfix release:
+
+- Branch from the latest release tag.
+- Squash-merge a release pull request from that branch into `main`. Mark the PR title and commit subject as a hotfix with its ticket, because the hotfix contains code that wasn't merged through any other pull request.
+- Merge `main` back into `<major>.x` through a pull request, using a merge commit.
+
+See [Create a Hotfix Release](CodeDeploy.md#create-a-hotfix-release).
+
 ## Direct Merges to Main
 
-All code should reach `main` through the release process described in [CodeDeploy.md](CodeDeploy.md). Direct merges to `main` that bypass `<major>.x` should be rare and treated as exceptional (for example, a critical production hotfix).
+All code should reach `main` through the release process described in [CodeDeploy.md](CodeDeploy.md), including hotfix releases. Direct merges to `main` that bypass a release should be rare and treated as exceptional.
 
 When a change is merged directly into `main`, it must also be applied to the current `<major>.x` branch. Use a squash merge when merging directly into `main`. The preferred way to bring the change into `<major>.x` is to cherry-pick the specific commit via a new branch and pull request:
 

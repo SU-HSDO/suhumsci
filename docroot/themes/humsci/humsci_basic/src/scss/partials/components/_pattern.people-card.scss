@@ -1,0 +1,446 @@
+@use 'sass:math';
+@use '../variables/fonts' as *;
+@use '../variables/general' as *;
+@use '../functions/general' as *;
+@use '../functions/color' as *;
+@use '../functions/svg' as *;
+@use '../functions/icons' as *;
+@use '../mixins/theme' as *;
+@use '../mixins/breakpoints' as *;
+@use '../mixins/text' as *;
+@use '../mixins/general' as *;
+@use '../mixins/links' as *;
+
+// Styles for the following patterns:
+// - vertical_people_card (views only).
+// - horizontal_people_card (views only).
+
+// Horizontal cards use the vertical layout below this width.
+$container-horizontal: hb-calculate-rems(510px);
+$card-min-width: hb-calculate-rems(260px);
+$grid-gap: 32px;
+
+// How much the image overlaps the card body.
+$image-overlap: 90px;
+
+.hb-people-card {
+  container-type: inline-size;
+  container-name: people-card;
+  display: flex;
+  flex-direction: column;
+  min-width: $card-min-width;
+
+  @include hb-themes(('colorful', 'airy')) {
+    --people-card-text-color: #{color('black', 'global')};
+  }
+
+  @include hb-traditional {
+    --people-card-text-color: #{color('gray-1000', 'global')};
+  }
+
+  // Dark Pattern and Inversion: the card body stays white, so it keeps the
+  // default link colors.
+  .hb-dark-pattern &,
+  .hb-dark-inversion .views-element-container & {
+    --link-base-current-color: #{color('link-base')};
+    --link-base-hover-current-color: #{color('link-base-hover')};
+  }
+}
+
+.hb-people-card__wrapper {
+  display: flex;
+  flex-direction: column;
+  flex-grow: 1;
+
+  .hb-people-card--horizontal & {
+    @container people-card (width >= #{$container-horizontal}) {
+      flex-direction: row;
+    }
+  }
+}
+
+.hb-people-card__media {
+  position: relative;
+  z-index: 1;
+  padding-inline: hb-calculate-rems(20px);
+
+  .hb-people-card--horizontal & {
+    @container people-card (width >= #{$container-horizontal}) {
+      flex: 0 0 hb-calculate-rems(260px);
+      padding-block-start: hb-calculate-rems(16px);
+      padding-inline: 0;
+    }
+  }
+}
+
+.hb-people-card__image {
+  margin-inline: auto;
+
+  @include hb-themes(('colorful', 'airy')) {
+    max-width: hb-calculate-rems(260px);
+  }
+
+  @include hb-traditional {
+    max-width: hb-calculate-rems(276px);
+  }
+
+  // Media and field wrappers must not add space around the image.
+  * {
+    margin: 0;
+  }
+
+  img {
+    width: 100%;
+    aspect-ratio: 1;
+    object-fit: cover;
+    border: 1px solid color('gray-300', 'global');
+
+    .hb-people-card--circle & {
+      border-radius: 50%;
+    }
+  }
+}
+
+.hb-people-card__body {
+  display: flex;
+  flex-direction: column;
+  flex-grow: 1;
+  gap: hb-calculate-rems(8px);
+  border: 1px solid color('gray-300', 'global');
+  background-color: color('white', 'global');
+  color: var(--people-card-text-color);
+
+  @include hb-themes(('colorful', 'airy')) {
+    padding: hb-calculate-rems(20px) hb-calculate-rems(20px) hb-spacing-width('xs');
+  }
+
+  @include hb-traditional {
+    padding: hb-calculate-rems(20px) hb-spacing-width('xs') hb-calculate-rems(16px);
+  }
+
+  .hb-people-card__media + & {
+    margin-block-start: hb-calculate-rems(-$image-overlap);
+    padding-block-start: hb-calculate-rems($image-overlap + 20px);
+  }
+
+  .hb-people-card--horizontal & {
+    @container people-card (width >= #{$container-horizontal}) {
+      padding: hb-calculate-rems(32px);
+    }
+  }
+
+  .hb-people-card--horizontal .hb-people-card__media + & {
+    @container people-card (width >= #{$container-horizontal}) {
+      min-height: hb-calculate-rems(292px);
+      margin-block-start: 0;
+      margin-inline-start: hb-calculate-rems(-$image-overlap);
+      padding-block-start: hb-calculate-rems(32px);
+      padding-inline-start: hb-calculate-rems($image-overlap + 32px);
+    }
+  }
+
+  .hb-dark-pattern &,
+  .hb-dark-inversion .views-element-container & {
+    .field-content,
+    .views-label {
+      color: var(--people-card-text-color);
+    }
+  }
+
+  iframe {
+    max-width: 100%;
+  }
+}
+
+.hb-people-card__name {
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    @include hb-heading-3;
+    margin: 0;
+    overflow-wrap: break-word;
+
+    // The name is always serif, even under the sans serif utility class.
+    @include hb-traditional {
+      text-wrap: balance;
+
+      &,
+      .hb-font-sans-serif & {
+        font-family: $hb-traditional-font--serif;
+      }
+    }
+  }
+
+  // The extra class outranks the heading link styles.
+  .hb-people-card & a {
+    @include hb-link;
+    text-decoration-thickness: 3%;
+    text-underline-offset: 9%;
+    text-underline-position: from-font;
+
+    @include hb-traditional {
+      text-decoration-color: color('gray-600', 'global');
+    }
+
+    &,
+    &:hover,
+    &:focus {
+      color: var(--people-card-text-color);
+    }
+
+    &:hover,
+    &:focus {
+      text-decoration-thickness: 9%;
+      text-decoration-color: color('primary');
+    }
+  }
+}
+
+.hb-people-card__group {
+  display: flex;
+  flex-direction: column;
+
+  // Divider, only between two groups that have content.
+  + .hb-people-card__group::before {
+    content: '';
+    margin-block: hb-calculate-rems(12px);
+
+    @include hb-themes(('colorful', 'airy')) {
+      border-block-start: 1px solid color('secondary-active');
+    }
+
+    @include hb-traditional {
+      width: hb-calculate-rems(150px);
+      max-width: 100%;
+      border-block-start: 2px solid color('secondary-active');
+    }
+  }
+
+  .views-label {
+    @include hb-field-label;
+    display: block;
+    margin-block-end: hb-calculate-rems(8px);
+
+    @include hb-traditional {
+      color: var(--people-card-text-color);
+    }
+  }
+}
+
+.hb-people-card__title {
+  @include hb-heading-5;
+
+  @include hb-traditional {
+    font-family: $hb-traditional-font--serif;
+
+    .hb-font-sans-serif & {
+      font-family: $hb-traditional-font--sans;
+    }
+  }
+
+  // Add space only when contact details follow.
+  &:not(:last-child) {
+    @include hb-themes(('colorful', 'airy')) {
+      padding-block-end: hb-calculate-rems(8px);
+    }
+
+    @include hb-traditional {
+      padding-block-end: hb-calculate-rems(4px);
+    }
+  }
+}
+
+.hb-people-card__contact {
+  display: flex;
+  flex-direction: column;
+  gap: hb-calculate-rems(6px);
+}
+
+.hb-people-card__contact-item {
+  @include hb-body--small;
+  display: grid;
+  grid-template-columns: hb-calculate-rems(17px) 1fr;
+  column-gap: hb-calculate-rems(6px);
+  align-items: start;
+  overflow-wrap: anywhere;
+
+  @include hb-traditional {
+    line-height: 135%;
+  }
+
+  &::before {
+    content: '';
+    height: hb-calculate-rems(17px);
+    margin-block-start: hb-calculate-rems(3px);
+    mask-repeat: no-repeat;
+    mask-position: center;
+    mask-size: contain;
+
+    @include hb-themes(('colorful', 'airy')) {
+      background-color: color('black', 'global');
+    }
+
+    @include hb-traditional {
+      background-color: color('primary');
+    }
+  }
+
+  &--email::before {
+    mask-image: svg(hc-get-icons('mail', 'black'));
+    mask-size: hb-calculate-rems(16px);
+  }
+
+  &--phone::before {
+    mask-image: svg(hc-get-icons('phone', 'black'));
+    mask-size: hb-calculate-rems(16px);
+  }
+
+  &--office::before {
+    mask-image: svg(hc-get-icons('location', 'black'));
+  }
+
+  &--hours::before {
+    mask-image: svg(hc-get-icons('calendar', 'black'));
+  }
+
+  // The mail icon already marks the email, so hide the External Links one.
+  &--email .extlink {
+    display: none;
+  }
+}
+
+.hb-people-card__research,
+.hb-people-card__links {
+  // Hide the separators that Views adds between linked items.
+  .field-content:has(> a, > .item-list) {
+    font-size: 0;
+    line-height: 0;
+
+    // Items without a link must stay readable.
+    > span:not(.extlink),
+    li:not(:has(a)) {
+      @include hb-body--small;
+      display: block;
+      margin-block-end: hb-calculate-rems(8px);
+    }
+  }
+
+  ul {
+    @include hb-list-empty-styles;
+  }
+
+  // The extra class outranks the base list styles.
+  .item-list li {
+    margin: 0;
+    padding: 0;
+
+    &::before {
+      content: none;
+    }
+  }
+}
+
+.hb-people-card__research {
+  // Offset the margin of the last tag on each line, so a tag that fits the
+  // width exactly does not wrap.
+  .field-content:has(> a, > .item-list) {
+    margin-inline-end: hb-calculate-rems(-8px);
+  }
+
+  li {
+    display: inline;
+  }
+
+  a {
+    @include hb-body--small;
+    display: inline-block;
+    margin: 0 hb-calculate-rems(8px) hb-calculate-rems(8px) 0;
+    padding: hb-calculate-rems(2px) hb-calculate-rems(4px);
+    background-color: color('secondary');
+    color: color('white', 'global');
+    text-decoration: none;
+    text-transform: capitalize;
+    line-height: 135%;
+
+    @include hb-themes(('colorful', 'airy')) {
+      border-radius: hb-calculate-rems(2px);
+    }
+
+    &:hover,
+    &:focus {
+      background-color: color('secondary-darken-12');
+      color: color('white', 'global');
+      text-decoration: underline;
+    }
+
+    // Stack the tags on small screens.
+    @include grid-media-max('xs') {
+      display: block;
+      width: fit-content;
+      font-size: hb-calculate-rems(15px);
+    }
+  }
+}
+
+.hb-people-card__links a {
+  @include hb-link--inline;
+  @include hb-body--small;
+  display: block;
+  width: fit-content;
+  margin-block-end: hb-calculate-rems(8px);
+}
+
+.hb-people-card__text {
+  @include hb-body--small;
+
+  p {
+    margin: 0;
+
+    + p {
+      margin-block-start: hb-calculate-rems(8px);
+    }
+  }
+}
+
+// .hb-raised-cards helper class.
+.hb-raised-cards .hb-people-card__body {
+  box-shadow: hb-calculate-rems(1px) hb-calculate-rems(3px) hb-calculate-rems(17px)
+    color-mix(in srgb, color('black', 'global') 12%, transparent);
+
+  @include hb-themes(('colorful', 'airy')) {
+    border-block-end: 2px solid color('tertiary');
+  }
+}
+
+// Grid of people cards.
+.hb-grid:has(> .hb-grid__item > .hb-people-card) {
+  gap: hb-calculate-rems($grid-gap);
+
+  > .hb-grid__item {
+    @include grid-media-max('xs') {
+      margin-bottom: hb-calculate-rems(36px);
+    }
+  }
+
+  // Drop a column when the cards no longer fit, and never exceed the number of
+  // columns set in the view.
+  @for $i from 1 through $hb-grid-count {
+    // The grid shows at least two columns, even when set to one.
+    $columns: math.max($i, 2);
+
+    &.hb-grid--cols-#{$i} {
+      grid-template-columns: repeat(
+        auto-fill,
+        minmax(
+          max(
+            #{$card-min-width},
+            (100% - #{hb-calculate-rems(($columns - 1) * $grid-gap)}) / #{$columns}
+          ),
+          1fr
+        )
+      );
+    }
+  }
+}

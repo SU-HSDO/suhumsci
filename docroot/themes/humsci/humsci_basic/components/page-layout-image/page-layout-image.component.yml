@@ -1,0 +1,24 @@
+$schema: https://git.drupalcode.org/project/drupal/-/raw/HEAD/core/assets/schemas/v1/metadata.schema.json
+name: Page layout with image
+description: Title, details beside an image, then body. Replaces the "three column with image" layout used by events and news.
+group: HumSci Layout
+props:
+  type: object
+  properties:
+    image_alignment:
+      type: string
+      title: Image alignment
+      enum: [right, left]
+      meta:enum:
+        right: Right
+        left: Left
+      examples: [right]
+slots:
+  title:
+    title: Title
+  details:
+    title: Details
+  image:
+    title: Image
+  body:
+    title: Body

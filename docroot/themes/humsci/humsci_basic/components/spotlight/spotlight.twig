@@ -1,0 +1,27 @@
+{# The paragraph-item wrapper keeps the existing theme spacing and layout rules, which target Paragraphs markup. #}
+<div class="paragraph-item ptype-hs-spotlight">
+{{ attach_library(active_theme() ~ '/pattern-spotlight') }}
+{% set classes = [
+  'hb-spotlight--background-' ~ background|default('default'),
+  'hb-spotlight--view-mode-' ~ image_height|default('tall'),
+  'hb-spotlight--' ~ style|default('framed'),
+  'hb-spotlight',
+  'hb-spotlight--image-' ~ image_position|default('right'),
+] %}
+<div class="{{ classes|join(' ') }}">
+  <div class="hb-spotlight__wrapper">
+    {% if image %}
+      <div class="hb-spotlight__image-wrapper">
+        {{ include('humsci_basic:media-image', {image: image, sizes: 'auto 50vw'}, with_context = false) }}
+      </div>
+    {% endif %}
+    <div class="hb-spotlight__text">
+      <div class="hb-spotlight__text-inner">
+        {% if title %}<h2 class="hb-spotlight__title">{{ title }}</h2>{% endif %}
+        {% if body %}<div class="field-hs-spotlight-body text-long label-hidden">{{ body }}</div>{% endif %}
+        {% if link_url %}<div class="field-hs-spotlight-link link label-hidden"><a href="{{ link_url }}">{{ link_text|default('Learn more') }}</a></div>{% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+</div>

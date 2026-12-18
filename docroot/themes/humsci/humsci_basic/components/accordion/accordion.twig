@@ -1,0 +1,15 @@
+{# The paragraph-item wrapper keeps the existing theme spacing and layout rules, which target Paragraphs markup. #}
+<div class="paragraph-item ptype-hs-accordion">
+{{ attach_library(active_theme() ~ '/pattern-accordion') }}
+{{ attach_library('humsci_basic/accordion') }}
+{% set level = heading_level|default('h2') %}
+<details class="hs-accordion{{ style and style != 'default' ? ' hs-accordion--' ~ style : '' }}"{{ open ? ' open' : '' }}>
+  <summary><{{ level }} class="field-hs-accordion-summary">{{ title }}</{{ level }}></summary>
+  <div class="revealed-details">
+    <div class="revealed-details__inner">
+      {% if body %}<div class="field-hs-accordion-description text-long label-hidden">{{ body }}</div>{% endif %}
+      {% if children %}<div class="children">{{ children }}</div>{% endif %}
+    </div>
+  </div>
+</details>
+</div>

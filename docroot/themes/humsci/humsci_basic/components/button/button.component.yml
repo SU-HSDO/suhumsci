@@ -1,0 +1,25 @@
+$schema: https://git.drupalcode.org/project/drupal/-/raw/HEAD/core/assets/schemas/v1/metadata.schema.json
+name: Button link
+description: A call-to-action link styled as a button or a "more" link.
+group: HumSci Content
+props:
+  type: object
+  required: []
+  properties:
+    text:
+      type: string
+      title: Link text
+      examples: ['Learn more']
+    url:
+      type: string
+      format: uri-reference
+      title: URL
+      examples: ['/']
+    style:
+      type: string
+      title: Style
+      enum: [button, more-link]
+      meta:enum:
+        button: Button
+        more-link: More link
+      examples: [button]

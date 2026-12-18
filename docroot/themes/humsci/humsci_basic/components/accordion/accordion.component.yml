@@ -1,0 +1,44 @@
+$schema: https://git.drupalcode.org/project/drupal/-/raw/HEAD/core/assets/schemas/v1/metadata.schema.json
+name: Accordion
+description: Expandable section. Replaces the Accordion paragraph.
+group: HumSci Content
+props:
+  type: object
+  required: [title]
+  properties:
+    title:
+      type: string
+      title: Summary
+      examples: ['Frequently asked question']
+    body:
+      type: string
+      title: Description
+      contentMediaType: text/html
+      x-formatting-context: block
+      examples: ['<p>The answer, revealed when the accordion is opened.</p>']
+    heading_level:
+      type: string
+      title: Summary heading level
+      enum: [div, h2, h3]
+      meta:enum:
+        div: None
+        h2: Heading 2
+        h3: Heading 3
+      examples: [h2]
+    style:
+      type: string
+      title: Style
+      enum: [default, secondary, light]
+      meta:enum:
+        default: Default
+        secondary: Secondary
+        light: Light
+      examples: [default]
+    open:
+      type: boolean
+      title: Open on page load
+      examples: [false]
+slots:
+  children:
+    title: Additional content
+    description: Optional components shown inside the accordion.

@@ -1,0 +1,25 @@
+{# The paragraph-item wrapper keeps the existing theme spacing and layout rules, which target Paragraphs markup. #}
+<div class="paragraph-item ptype-hs-testimonial">
+{{ attach_library(active_theme() ~ '/pattern-testimonial') }}
+{% set position_class = quote_position|default('top') %}
+{% set quote_markup %}{% if quote %}<blockquote class="hb-testimonial__quote hb-testimonial__quote--{{ position_class }}">{{ quote }}</blockquote>{% endif %}{% endset %}
+{% set author %}
+  <figcaption class="hb-testimonial__author-block">
+    {% if image %}
+      <div class="hb-testimonial__image">{{ include('humsci_basic:media-image', {image: image, sizes: '200px'}, with_context = false) }}</div>
+    {% endif %}
+    <div class="hb-testimonial__author-credits">
+      {% if name %}<div class="hb-testimonial__name">{{ name }}</div>{% endif %}
+      {% if position %}<div class="hb-testimonial__position">{{ position }}</div>{% endif %}
+      {% if link_url %}<div class="hb-testimonial__link"><a href="{{ link_url }}">{{ link_text|default('Read more') }}</a></div>{% endif %}
+    </div>
+  </figcaption>
+{% endset %}
+<div class="hb-testimonial hb-testimonial--{{ position_class }}">
+  <div class="hb-testimonial__wrapper">
+    <figure class="hb-testimonial__content">
+      {% if position_class == 'bottom' %}{{ author }}{{ quote_markup }}{% else %}{{ quote_markup }}{{ author }}{% endif %}
+    </figure>
+  </div>
+</div>
+</div>

@@ -1,0 +1,30 @@
+$schema: https://git.drupalcode.org/project/drupal/-/raw/HEAD/core/assets/schemas/v1/metadata.schema.json
+name: Callout box
+description: Floated, highlighted text. Replaces the Callout Box paragraph.
+group: HumSci Content
+props:
+  type: object
+  required: []
+  properties:
+    body:
+      type: string
+      title: Text
+      contentMediaType: text/html
+      x-formatting-context: block
+      examples: ['<p><strong>Note:</strong> Applications close January 15.</p>']
+    alignment:
+      type: string
+      title: Alignment
+      enum: [left, right]
+      meta:enum:
+        left: Left
+        right: Right
+      examples: [right]
+    background:
+      type: string
+      title: Background
+      enum: [default, light]
+      meta:enum:
+        default: None
+        light: Light (well)
+      examples: [default]

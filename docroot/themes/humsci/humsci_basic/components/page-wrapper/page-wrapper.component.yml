@@ -1,0 +1,20 @@
+$schema: https://git.drupalcode.org/project/drupal/-/raw/HEAD/core/assets/schemas/v1/metadata.schema.json
+name: Page wrapper
+description: Outer node markup for content templates, so theme page spacing and per-type styles still apply.
+group: HumSci Layout
+props:
+  type: object
+  properties:
+    page_type:
+      type: string
+      title: Page type
+      enum: [flexible-page, event, news-item, page]
+      meta:enum:
+        flexible-page: Flexible page
+        event: Event
+        news-item: News
+        page: Other
+      examples: [page]
+slots:
+  content:
+    title: Content

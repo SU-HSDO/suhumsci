@@ -1,0 +1,46 @@
+$schema: https://git.drupalcode.org/project/drupal/-/raw/HEAD/core/assets/schemas/v1/metadata.schema.json
+name: Testimonial
+description: A quote with attribution. Replaces the Testimonial paragraph.
+group: HumSci Content
+props:
+  type: object
+  required: []
+  properties:
+    quote:
+      type: string
+      title: Quote
+      examples: ['Studying here changed how I think about the world.']
+    name:
+      type: string
+      title: Name
+      examples: ['Jordan Lee']
+    position:
+      type: string
+      title: Position
+      examples: ['Class of 2026']
+    image:
+      $ref: json-schema-definitions://canvas.module/image
+      type: object
+      title: Image
+      examples:
+        - src: https://placehold.co/1200x900.png
+          alt: Placeholder image
+          width: 1200
+          height: 900
+    link_url:
+      type: string
+      format: uri-reference
+      title: Link URL
+      examples: ['/']
+    link_text:
+      type: string
+      title: Link text
+      examples: ['Read the story']
+    quote_position:
+      type: string
+      title: Quote position
+      enum: [top, bottom]
+      meta:enum:
+        top: Top
+        bottom: Bottom
+      examples: [top]

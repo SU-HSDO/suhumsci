@@ -1,0 +1,25 @@
+$schema: https://git.drupalcode.org/project/drupal/-/raw/HEAD/core/assets/schemas/v1/metadata.schema.json
+name: Banner image
+description: Full-width decorative image. Replaces the Banner paragraph.
+group: HumSci Heroes
+props:
+  type: object
+  required: []
+  properties:
+    image:
+      $ref: json-schema-definitions://canvas.module/image
+      type: object
+      title: Image
+      examples:
+        - src: https://placehold.co/1920x784.png
+          alt: Placeholder image
+          width: 1920
+          height: 784
+    height:
+      type: string
+      title: Height
+      enum: [short, tall]
+      meta:enum:
+        short: Short
+        tall: Tall
+      examples: [short]

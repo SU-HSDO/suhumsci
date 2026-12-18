@@ -1,0 +1,20 @@
+{#
+  Canvas passes images as {src, alt, width, height}; legacy Paragraphs/Views
+  rendering passes a render array. Supporting both lets one component serve
+  Canvas and the existing ui_patterns displays during a migration.
+#}
+{% if image.src is defined %}
+  {% set srcset = image.src|toSrcSet(image.width) %}
+  <article class="hb-media-image {{ class }}">
+    <img
+      src="{{ image.src }}"
+      {% if srcset %}srcset="{{ srcset }}" sizes="{{ sizes|default('auto 100vw') }}"{% endif %}
+      alt="{{ image.alt }}"
+      {% if image.width %}width="{{ image.width }}"{% endif %}
+      {% if image.height %}height="{{ image.height }}"{% endif %}
+      loading="{{ loading|default('lazy') }}"
+    />
+  </article>
+{% elseif image %}
+  {{ image }}
+{% endif %}

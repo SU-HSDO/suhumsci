@@ -1,0 +1,66 @@
+$schema: https://git.drupalcode.org/project/drupal/-/raw/HEAD/core/assets/schemas/v1/metadata.schema.json
+name: Card
+description: Image, title, text and link. Replaces the Postcard paragraph and the vertical/horizontal card patterns.
+group: HumSci Content
+props:
+  type: object
+  required: []
+  properties:
+    title:
+      type: string
+      title: Title
+      examples: ['Card title']
+    body:
+      type: string
+      title: Body
+      contentMediaType: text/html
+      x-formatting-context: block
+      examples: ['<p>A short summary that tells readers why to follow the link.</p>']
+    image:
+      $ref: json-schema-definitions://canvas.module/image
+      type: object
+      title: Image
+      examples:
+        - src: https://placehold.co/1200x900.png
+          alt: Placeholder image
+          width: 1200
+          height: 900
+    link_url:
+      type: string
+      format: uri-reference
+      title: Link URL
+      examples: ['/']
+    link_text:
+      type: string
+      title: Link text
+      examples: ['Read more']
+    layout:
+      type: string
+      title: Layout
+      enum: [vertical, horizontal]
+      meta:enum:
+        vertical: Vertical (media above the text)
+        horizontal: Horizontal (media beside the text)
+      examples: [vertical]
+    style:
+      type: string
+      title: Vertical style
+      enum: [plain, vertical-button, vertical-linked]
+      meta:enum:
+        plain: Plain card
+        vertical-button: Button card
+        vertical-linked: Linked card
+      examples: [plain]
+    alignment:
+      type: string
+      title: Horizontal image alignment
+      enum: [left, right]
+      meta:enum:
+        left: Image left
+        right: Image right
+      examples: [left]
+    heading_level:
+      $ref: json-schema-definitions://canvas.module/heading-element
+      type: string
+      title: Heading level
+      examples: [h3]

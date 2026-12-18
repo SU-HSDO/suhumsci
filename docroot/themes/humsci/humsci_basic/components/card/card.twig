@@ -1,0 +1,46 @@
+{# The paragraph-item wrapper keeps the existing theme spacing and layout rules, which target Paragraphs markup. #}
+<div class="paragraph-item ptype-hs-postcard">
+{{ attach_library(active_theme() ~ '/card') }}
+{{ attach_library('humsci_basic/linked-cards') }}
+{% set layout = layout|default('vertical') %}
+{% set heading_level = heading_level|default(layout == 'horizontal' ? 'h2' : 'h3') %}
+{% set title_markup %}
+  {% if link_url and layout == 'vertical' %}<a href="{{ link_url }}">{{ title }}</a>{% else %}{{ title }}{% endif %}
+{% endset %}
+{% if layout == 'horizontal' %}
+  <div class="hb-card hb-card--horizontal hb-card--horizontal--{{ alignment|default('left') }}{{ image ? '' : ' hb-card--no-image' }}">
+    <div class="hb-card__wrapper">
+      {% if image %}
+        <div class="hb-card__graphics"><div class="hb-card__img">
+          {{ include('humsci_basic:media-image', {image: image, sizes: 'auto 50vw'}, with_context = false) }}
+        </div></div>
+      {% endif %}
+      <div class="hb-card__content">
+        {% if title %}<div class="hb-card__title"><{{ heading_level }}>{{ title_markup }}</{{ heading_level }}></div>{% endif %}
+        {% if body %}<div class="hb-card__description">{{ body }}</div>{% endif %}
+        {% if link_url %}<div class="hb-card__decorative-link"><a href="{{ link_url }}">{{ link_text|default('Read more') }}</a></div>{% endif %}
+      </div>
+    </div>
+  </div>
+{% else %}
+  {% set style = style|default('plain') %}
+  {% set classes = ['hb-card', 'hb-vertical-card'] %}
+  {% if style == 'vertical-button' %}{% set classes = classes|merge(['hb-vertical-button-card']) %}{% endif %}
+  {% if style == 'vertical-linked' %}{% set classes = classes|merge(['hb-vertical-linked-card']) %}{% endif %}
+  {% if not image %}{% set classes = classes|merge(['hb-card--no-image']) %}{% endif %}
+  <div class="{{ classes|join(' ') }}"{% if link_url %} data-link-url="{{ link_url }}" data-link-text="{{ link_text|default('Read more') }}"{% endif %}>
+    {% if image %}
+      <div class="hb-card__graphics"><div class="hb-card__img">
+        {{ include('humsci_basic:media-image', {image: image, sizes: 'auto 33vw'}, with_context = false) }}
+      </div></div>
+    {% endif %}
+    <div class="hb-card__content">
+      {% if title %}<div class="hb-card__title"><{{ heading_level }}>{{ title_markup }}</{{ heading_level }}></div>{% endif %}
+      {% if body %}<div class="hb-card__description">{{ body }}</div>{% endif %}
+      {% if link_url and style == 'vertical-button' %}
+        <div class="hs-button"><a href="{{ link_url }}">{{ link_text|default('Read more') }}</a></div>
+      {% endif %}
+    </div>
+  </div>
+{% endif %}
+</div>

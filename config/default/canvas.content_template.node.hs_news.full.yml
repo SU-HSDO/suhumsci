@@ -1,0 +1,113 @@
+uuid: 4ae3e2cf-4992-466b-bdf7-130d156ee818
+langcode: en
+status: true
+dependencies:
+  config:
+    - canvas.component.sdc.humsci_basic.heading
+    - canvas.component.sdc.humsci_basic.image
+    - canvas.component.sdc.humsci_basic.labeled-value
+    - canvas.component.sdc.humsci_basic.page-layout-image
+    - canvas.component.sdc.humsci_basic.page-section
+    - canvas.component.sdc.humsci_basic.page-wrapper
+    - canvas.component.sdc.humsci_basic.text
+    - core.entity_view_mode.node.full
+    - field.field.media.image.field_media_image
+    - field.field.node.hs_news.body
+    - field.field.node.hs_news.canvas_slot_content
+    - field.field.node.hs_news.field_hs_news_image
+    - field.field.node.hs_news.field_news_byline
+    - image.style.canvas_parametrized_width
+    - media.type.image
+    - node.type.hs_news
+  module:
+    - file
+    - media
+    - node
+    - options
+id: node.hs_news.full
+content_entity_type_id: node
+content_entity_type_bundle: hs_news
+content_entity_type_view_mode: full
+component_tree:
+  '0:1b80c895-9c45-4244-a2e9-fb7c483ef87f':
+    uuid: 1b80c895-9c45-4244-a2e9-fb7c483ef87f
+    component_id: sdc.humsci_basic.page-wrapper
+    component_version: fd02eeca86ebf268
+    inputs:
+      page_type: news-item
+  '0:content:0:64f89da1-0023-472c-abbb-44975f2a3727':
+    parent_uuid: 1b80c895-9c45-4244-a2e9-fb7c483ef87f
+    slot: content
+    uuid: 64f89da1-0023-472c-abbb-44975f2a3727
+    component_id: sdc.humsci_basic.page-layout-image
+    component_version: 3613a37fe35759f2
+    inputs:
+      image_alignment: right
+  '0:content:0:body:0:199c6757-da69-420e-81b8-fe18c8aa7c6f':
+    parent_uuid: 64f89da1-0023-472c-abbb-44975f2a3727
+    slot: body
+    uuid: 199c6757-da69-420e-81b8-fe18c8aa7c6f
+    component_id: sdc.humsci_basic.image
+    component_version: b0a698aae0550ffd
+    inputs:
+      image:
+        sourceType: entity-field
+        expression: 'ℹ︎␜entity:node:hs_news␝field_hs_news_image␞␟entity␜␜entity:media:image␝field_media_image␞␟{src↠src_with_alternate_widths,alt↠alt,width↠width,height↠height}'
+  '0:content:0:body:1:93133cc7-fda3-42a5-a312-5e6617bc60d9':
+    parent_uuid: 64f89da1-0023-472c-abbb-44975f2a3727
+    slot: body
+    uuid: 93133cc7-fda3-42a5-a312-5e6617bc60d9
+    component_id: sdc.humsci_basic.labeled-value
+    component_version: e382215f774bcd25
+    inputs:
+      label: Published
+      value:
+        sourceType: entity-field
+        expression: 'ℹ︎␜entity:node:hs_news␝hs_canvas_news_date␞␟value'
+  '0:content:0:body:2:2b62e122-04e0-4f54-b33c-d158a3ab6a39':
+    parent_uuid: 64f89da1-0023-472c-abbb-44975f2a3727
+    slot: body
+    uuid: 2b62e122-04e0-4f54-b33c-d158a3ab6a39
+    component_id: sdc.humsci_basic.labeled-value
+    component_version: e382215f774bcd25
+    inputs:
+      label: By
+      value:
+        sourceType: entity-field
+        expression: 'ℹ︎␜entity:node:hs_news␝field_news_byline␞␟value'
+  '0:content:0:body:3:bc094dbc-0658-49ac-984a-7302c20bde96':
+    parent_uuid: 64f89da1-0023-472c-abbb-44975f2a3727
+    slot: body
+    uuid: bc094dbc-0658-49ac-984a-7302c20bde96
+    component_id: sdc.humsci_basic.text
+    component_version: 6479ff5a836ac7bb
+    inputs:
+      text:
+        sourceType: entity-field
+        expression: 'ℹ︎␜entity:node:hs_news␝body␞␟processed'
+  '0:content:0:details:0:cc87ad04-a17c-4153-935e-101c1d9296d7':
+    parent_uuid: 64f89da1-0023-472c-abbb-44975f2a3727
+    slot: details
+    uuid: cc87ad04-a17c-4153-935e-101c1d9296d7
+    component_id: sdc.humsci_basic.heading
+    component_version: 9c3138be68ca0244
+    inputs:
+      text:
+        sourceType: entity-field
+        expression: 'ℹ︎␜entity:node:hs_news␝title␞␟value'
+      level: h1
+      page_title: true
+  '0:content:1:8bf68ad4-d72b-4e11-ad07-de606482c956':
+    parent_uuid: 1b80c895-9c45-4244-a2e9-fb7c483ef87f
+    slot: content
+    uuid: 8bf68ad4-d72b-4e11-ad07-de606482c956
+    component_id: sdc.humsci_basic.page-section
+    component_version: 5299c137f9776b2e
+    inputs:
+      width: main
+exposed_slots:
+  canvas_slot_content:
+    component_uuid: 8bf68ad4-d72b-4e11-ad07-de606482c956
+    slot_name: content
+    label: 'Additional content'
+page_variant: null

@@ -1,0 +1,12 @@
+services:
+  _defaults:
+    autowire: true
+  hs_canvas.legacy_content_generator:
+    class: Drupal\hs_canvas\LegacyContentGenerator
+  Drupal\hs_canvas\LegacyContentGenerator: '@hs_canvas.legacy_content_generator'
+  hs_canvas.content_template_builder:
+    class: Drupal\hs_canvas\ContentTemplateBuilder
+  Drupal\hs_canvas\ContentTemplateBuilder: '@hs_canvas.content_template_builder'
+  hs_canvas.paragraph_migrator:
+    class: Drupal\hs_canvas\Migration\ParagraphToCanvasMigrator
+  Drupal\hs_canvas\Migration\ParagraphToCanvasMigrator: '@hs_canvas.paragraph_migrator'

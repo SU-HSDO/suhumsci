@@ -98,24 +98,26 @@ $container-small: hb-calculate-rems(576px);
       content: '';
       display: block;
       position: absolute;
-      height: calc(100% - #{hb-calculate-rems(24px)});
+      height: calc(100% - #{hb-calculate-rems(20px)});
       width: calc(100% - #{hb-calculate-rems(4px)});
-      top: hb-calculate-rems(24px);
+      top: hb-calculate-rems(20px);
       right: hb-calculate-rems(-20px);
       z-index: -1;
       background-color: color('primary-dark');
 
       @container card (width > #{$container-small}) {
+        top: hb-calculate-rems(24px);
         right: hb-calculate-rems(-24px);
         width: calc(100% - #{hb-calculate-rems(8px)});
+        height: calc(100% - #{hb-calculate-rems(24px)});
       }
     }
 
     &:not(:has(+ .hb-vertical-linked-card__description)) {
-      margin-block-end: hb-calculate-rems(28px);
+      margin-block-end: hb-calculate-rems(24px);
 
       &::after {
-        height: calc(100% + #{hb-calculate-rems(4px)});
+        height: 100%;
       }
     }
   }

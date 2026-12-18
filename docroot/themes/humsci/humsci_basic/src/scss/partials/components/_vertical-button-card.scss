@@ -33,38 +33,52 @@ $container-small: hb-calculate-rems(576px);
   @include hb-traditional {
     border: 2px solid color('secondary');
 
-    .hb-card__title {
-      margin-block-end: hb-calculate-rems(16px);
-    }
+    .hb-card__wrapper {
+      padding: hb-calculate-rems(12px) hb-calculate-rems(16px) hb-calculate-rems(16px);
 
-    .hb-card__graphics {
-      padding: hb-calculate-rems(24px) hb-spacing-width('sm') 0;
-      margin-block-end: hb-calculate-rems(32px);
-    }
-
-    .hb-card__content {
-      padding: hb-calculate-rems(32px) hb-spacing-width('sm');
-      flex-grow: 1;
+      @container card (width > #{$container-small}) {
+        padding: hb-calculate-rems(16px) hb-calculate-rems(20px) hb-calculate-rems(20px);
+      }
 
       &:has(.hs-button) {
         padding-block-end: 0;
+      }
+    }
 
+    .hb-card__graphics {
+      margin-block: hb-calculate-rems(2px) hb-calculate-rems(12px);
+
+      @container card (width > #{$container-small}) {
+        margin-block: hb-calculate-rems(4px) hb-calculate-rems(16px);
+      }
+    }
+
+    .hb-card__content {
+      flex-grow: 1;
+
+      &:has(.hs-button) {
         .hb-card__description {
           margin-block-end: hb-calculate-rems(16px);
         }
       }
-    }
 
-    &:has(.hb-card__graphics) {
-      .hb-card__content {
-        padding-block-start: 0;
+      div:has(+ .hs-button) {
+        margin-block-end: hb-calculate-rems(16px);
+      }
+
+      > :last-child {
+        margin-block-end: 0;
       }
     }
 
     .hs-button {
       position: relative;
       margin-block-start: auto;
-      margin-inline: hb-calculate-rems(-24px);
+      margin-inline: hb-calculate-rems(-16px);
+
+      @container card (width > #{$container-small}) {
+        margin-inline: hb-calculate-rems(-20px);
+      }
 
       a,
       a[href*="//"].hs-external-link,
@@ -97,31 +111,35 @@ $container-small: hb-calculate-rems(576px);
     .hb-card__graphics {
       &,
       .hb-raised-cards & {
-        padding: 0 hb-calculate-rems(36px);
-        margin-block-end: hb-calculate-rems(-40px);
+        padding: 0 hb-calculate-rems(20px);
+        margin-block-end: hb-calculate-rems(-32px);
+
+        @container card (width > #{$container-small}) {
+          padding: 0 hb-calculate-rems(24px);
+        }
       }
     }
 
     .hb-card__title {
-      margin-block-end: 0;
+      padding: 0 hb-calculate-rems(2px) hb-calculate-rems(2px);
       color: color('secondary');
     }
 
     .hb-card__content {
-      padding: hb-calculate-rems(32px) hb-calculate-rems(36px);
+      padding: hb-calculate-rems(16px) hb-calculate-rems(20px) hb-calculate-rems(20px);
       box-shadow: hb-calculate-rems(1px) hb-calculate-rems(7.5px)
         hb-calculate-rems(35px)
         color-mix(in srgb, color('black', 'global') 10%, transparent);
       background-color: color('white', 'global');
       border: 2px solid color('tertiary-highlight');
 
+      @container card (width > #{$container-small}) {
+        padding: hb-calculate-rems(20px) hb-calculate-rems(24px) hb-calculate-rems(24px);
+      }
+
       .hb-dark-pattern &,
       .hb-dark-inversion .views-element-container & {
         background-color: color('primary-dark');
-      }
-
-      .field-hs-collection-items.item-per-row--4 & {
-        padding: hb-calculate-rems(18px);
       }
 
       .hb-raised-cards--uniform-height & {
@@ -130,32 +148,41 @@ $container-small: hb-calculate-rems(576px);
         flex-direction: column;
         justify-content: flex-start;
       }
-    }
 
-    &:has(.hb-card__description) {
-      .hb-card__title {
-        margin-block-end: hb-calculate-rems(16px);
+      > :last-child {
+        margin-block-end: 0;
       }
     }
 
     &:has(.hb-card__graphics) {
       .hb-card__content {
-        &, .field-hs-collection-items.item-per-row--4 & {
-          padding-block-start: hb-calculate-rems(62px);
+        padding-block-start: hb-calculate-rems(48px);
+
+        @container card (width > #{$container-small}) {
+          padding-block-start: hb-calculate-rems(52px);
         }
       }
     }
 
     .hb-card__description {
-      margin-block: 0 auto;
+      padding: 0 hb-calculate-rems(2px) hb-calculate-rems(4px);
+      margin-block-end: hb-calculate-rems(8px);
+
+      @container card (width > #{$container-small}) {
+        padding-block-end: hb-calculate-rems(8px);
+        margin-block-end: hb-calculate-rems(10px);
+      }
     }
 
     .hs-button {
       display: flex;
       flex-direction: column;
       gap: hb-calculate-rems(4px);
+      padding: hb-calculate-rems(8px) 0 hb-calculate-rems(2px);
 
-      margin-block-start: hb-calculate-rems(24px);
+      @container card (width > #{$container-small}) {
+        padding: hb-calculate-rems(12px) 0 hb-calculate-rems(4px);
+      }
 
       a {
         background-color: color('primary');

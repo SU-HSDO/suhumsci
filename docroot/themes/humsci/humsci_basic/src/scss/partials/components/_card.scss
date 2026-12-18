@@ -33,6 +33,24 @@ $container-medium: hb-calculate-rems(768px);
   container-name: card;
 }
 
+.hb-card__wrapper {
+  @include hb-themes(('colorful', 'airy')) {
+    margin-block-end: hb-calculate-rems(20px);
+
+    @container card (width > #{$container-small}) {
+      margin-block-end: hb-calculate-rems(24px);
+    }
+  }
+
+  @include hb-traditional {
+    margin-block-end: hb-calculate-rems(8px);
+
+    @container card (width > #{$container-small}) {
+      margin-block-end: hb-calculate-rems(10px);
+    }
+  }
+}
+
 .hb-card--horizontal:has(.hb-card__graphics) {
   .hb-card__wrapper {
     display: grid;
@@ -69,15 +87,8 @@ $container-medium: hb-calculate-rems(768px);
 // Without an image, the date card shrinks the graphics area to fit the date tile.
 .hb-card--horizontal-date-stacked.hb-card--no-image:has(.hb-card__graphics) {
   .hb-card__wrapper {
-    @include grid-media-min('md') {
+    @container card (width > #{$container-horizontal-card}) {
       grid-template: 'a b' auto / auto 1fr;
-    }
-  }
-
-  .hb-card__content,
-  .hb-card__graphics {
-    @include grid-media-min('md') {
-      padding-inline: 0;
     }
   }
 }
@@ -86,11 +97,19 @@ $container-medium: hb-calculate-rems(768px);
   position: relative;
 
   @include hb-themes(('colorful', 'airy')) {
-    margin-block-end: hb-spacing-width('xs');
+    margin-block-end: hb-calculate-rems(16px);
+
+    @container card (width > #{$container-small}) {
+      margin-block-end: hb-calculate-rems(20px);
+    }
   }
 
   @include hb-traditional {
-    margin-block-end: hb-spacing-width('xxxs');
+    margin-block-end: hb-calculate-rems(12px);
+
+    @container card (width > #{$container-small}) {
+      margin-block-end: hb-calculate-rems(16px);
+    }
   }
 
   .hb-card--horizontal &,
@@ -106,13 +125,7 @@ $container-medium: hb-calculate-rems(768px);
 
     @include hb-themes(('colorful', 'airy')) {
       @container card (width > #{$container-horizontal-card}) {
-        padding-inline: 0 hb-calculate-rems(12px);
-      }
-    }
-
-    @include hb-traditional {
-      @container card (width > #{$container-horizontal-card}) {
-        padding-inline: 0 hb-calculate-rems(12px);
+        padding-inline: 0 hb-calculate-rems(4px);
       }
     }
   }
@@ -120,13 +133,7 @@ $container-medium: hb-calculate-rems(768px);
   .hb-card--horizontal--right & {
     @include hb-themes(('colorful', 'airy')) {
       @container card (width > #{$container-horizontal-card}) {
-        padding-inline: hb-calculate-rems(12px) 0;
-      }
-    }
-
-    @include hb-traditional {
-      @container card (width > #{$container-horizontal-card}) {
-        padding-inline: hb-calculate-rems(12px) 0;
+        padding-inline: hb-calculate-rems(4px) 0;
       }
     }
   }
@@ -211,13 +218,21 @@ $container-medium: hb-calculate-rems(768px);
   .hb-card--horizontal--left:has(.hb-card__graphics) & {
     @include hb-themes(('colorful', 'airy')) {
       @container card (width > #{$container-horizontal-card}) {
-        padding: 0 0 0 hb-calculate-rems(36px);
+        padding: hb-calculate-rems(8px) 0 0 hb-calculate-rems(20px);
+      }
+
+      @container card (width > #{$container-small}) {
+        padding-inline-start: hb-calculate-rems(24px);
       }
     }
 
     @include hb-traditional {
       @container card (width > #{$container-horizontal-card}) {
-        padding: 0 0 0 hb-calculate-rems(20px);
+        padding: hb-calculate-rems(8px) 0 0 hb-calculate-rems(20px);
+      }
+
+      @container card (width > #{$container-small}) {
+        padding-inline-start: hb-calculate-rems(24px);
       }
     }
   }
@@ -225,15 +240,27 @@ $container-medium: hb-calculate-rems(768px);
   .hb-card--horizontal--right:has(.hb-card__graphics) & {
     @include hb-themes(('colorful', 'airy')) {
       @container card (width > #{$container-horizontal-card}) {
-        padding: 0 hb-calculate-rems(36px) 0 0;
+        padding: hb-calculate-rems(8px) hb-calculate-rems(20px) 0 0;
+      }
+
+      @container card (width > #{$container-small}) {
+        padding-inline-end: hb-calculate-rems(24px);
       }
     }
 
     @include hb-traditional {
       @container card (width > #{$container-horizontal-card}) {
-        padding: 0 hb-calculate-rems(20px) 0 0;
+        padding: hb-calculate-rems(8px) hb-calculate-rems(24px) 0 0;
+      }
+
+      @container card (width > #{$container-small}) {
+        padding-inline-end: hb-calculate-rems(24px);
       }
     }
+  }
+
+  > div:last-child {
+    margin-block-end: 0;
   }
 }
 
@@ -241,15 +268,34 @@ $container-medium: hb-calculate-rems(768px);
   margin-block-start: 0;
 
   @include hb-themes(('airy', 'colorful')) {
-    margin-block-end: hb-spacing-width('xs');
+    padding-block-end: hb-calculate-rems(2px);
+    margin-block-end: hb-calculate-rems(8px);
 
-    @include grid-media-min('md') {
-      margin-block-end: hb-spacing-width('sm');
+    @container card (width > #{$container-small}) {
+      margin-block-end: hb-calculate-rems(10px);
     }
   }
 
   @include hb-traditional {
-    margin-block-end: hb-spacing-width('xxs');
+    margin-block-end: hb-calculate-rems(8px);
+
+    @container card (width > #{$container-small}) {
+      margin-block-end: hb-calculate-rems(10px);
+    }
+  }
+
+  .hb-card--horizontal & {
+    @include hb-themes(('airy', 'colorful')) {
+      @container card (width > #{$container-small}) {
+        padding-block-end: hb-calculate-rems(4px);
+      }
+    }
+
+    @include hb-traditional {
+      @container card (width > #{$container-horizontal-card}) {
+        margin-block-end: hb-calculate-rems(12px);
+      }
+    }
   }
 
   h2,
@@ -315,17 +361,10 @@ $container-medium: hb-calculate-rems(768px);
   @include hb-description;
   word-break: normal;
   overflow-wrap: anywhere;
+  margin-block-end: hb-calculate-rems(8px);
 
-  @include hb-themes(('airy', 'colorful')) {
-    &:not(:last-child) {
-      margin-bottom: hb-spacing-width('xs');
-    }
-  }
-
-  @include hb-traditional {
-    &:not(:last-child) {
-      margin-bottom: hb-calculate-rems(10px);
-    }
+  @container card (width > #{$container-small}) {
+    margin-block-end: hb-calculate-rems(10px);
   }
 }
 
@@ -334,6 +373,12 @@ $container-medium: hb-calculate-rems(768px);
   align-items: center;
   width: 100%; // large area to click
   position: relative;
+
+  @include hb-traditional {
+    @container card (width > #{$container-horizontal-card}) {
+      margin-block-start: hb-calculate-rems(4px);
+    }
+  }
 
   .views-field {
     width: 100%;
@@ -374,7 +419,7 @@ $container-medium: hb-calculate-rems(768px);
     flex-wrap: wrap;
   }
 
-  @include grid-media-min('sm') {
+  @container card (width > #{$container-small}) {
     display: flex;
 
     // from grid--col 3 and above we'll display block
@@ -409,21 +454,21 @@ $container-medium: hb-calculate-rems(768px);
     color: color('gray-dark', 'global');
     font-size: hb-calculate-rems(16px);
 
-    @include grid-media-min('sm') {
+    @container card (width > #{$container-small}) {
       display: flex;
     }
 
     &:not(:last-child) {
       margin-block-end: hb-calculate-rems(4px);
 
-      @include grid-media-min('sm') {
+      @container card (width > #{$container-small}) {
         margin-block-end: 0;
       }
     }
 
     // Adds a "pipe" after each field
     &::after {
-      @include grid-media-min('sm') {
+      @container card (width > #{$container-small}) {
         content: '';
         margin: 0 hb-calculate-rems(8px);
         border-left: $hb-thin-border;
@@ -542,7 +587,7 @@ $container-medium: hb-calculate-rems(768px);
     margin-block-end: hb-calculate-rems(16px);
   }
 
-  @include grid-media-min('md') {
+  @container card (width > #{$container-medium}) {
     font-size: hb-calculate-rems(16px);
   }
 }
@@ -553,7 +598,7 @@ $container-medium: hb-calculate-rems(768px);
   @include hb-themes(('colorful', 'airy')) {
     font-size: hb-calculate-rems(14px);
 
-    @include grid-media-min('md') {
+    @container card (width > #{$container-medium}) {
       font-size: hb-calculate-rems(16px);
     }
   }
@@ -561,7 +606,7 @@ $container-medium: hb-calculate-rems(768px);
   @include hb-traditional {
     font-size: hb-calculate-rems(16px);
 
-    @include grid-media-min('md') {
+    @container card (width > #{$container-medium}) {
       font-size: hb-calculate-rems(18px);
     }
   }

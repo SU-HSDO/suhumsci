@@ -1,0 +1,115 @@
+<?php
+
+use Drupal\menu_link_content\Entity\MenuLinkContent;
+
+/**
+ * Class StructuredDataCest.
+ *
+ * @group install
+ * @group structured_data
+ */
+class StructuredDataCest {
+
+  /**
+   * Menu links to clean up.
+   *
+   * @var \Drupal\menu_link_content\MenuLinkContentInterface[]
+   */
+  protected $menuLinks = [];
+
+  /**
+   * Remove the menu links, children first.
+   */
+  public function _after(AcceptanceTester $I) {
+    foreach (array_reverse($this->menuLinks) as $link) {
+      $link->delete();
+    }
+    $this->menuLinks = [];
+  }
+
+  /**
+   * The home page describes the site and where it sits within Stanford.
+   */
+  public function testHomePage(AcceptanceTester $I) {
+    $I->amOnPage('/');
+    $items = $this->grabStructuredData($I);
+
+    $organization = $items['Organization'];
+    $I->assertNotEmpty($organization['name']);
+    $I->assertSame($organization['url'] . '#organization', $organization['@id']);
+
+    $school = $organization['parentOrganization'];
+    $I->assertSame('EducationalOrganization', $school['@type']);
+    $I->assertSame('https://humsci.stanford.edu/#organization', $school['@id']);
+
+    $university = $school['parentOrganization'];
+    $I->assertSame('CollegeOrUniversity', $university['@type']);
+    $I->assertSame('https://www.stanford.edu/#organization', $university['@id']);
+
+    $I->assertSame($organization['url'], $items['WebSite']['url']);
+    $I->assertArrayNotHasKey('breadcrumb', $items['WebPage']);
+  }
+
+  /**
+   * Other pages carry the organization and a breadcrumb from the menu.
+   */
+  public function testInnerPage(AcceptanceTester $I) {
+    $parent = $I->createEntity(['type' => 'hs_basic_page', 'title' => 'Structured Parent']);
+    $child = $I->createEntity(['type' => 'hs_basic_page', 'title' => 'Structured Child']);
+    $parent_link = $this->createMenuLink('Parent in menu', $parent->id());
+    $this->createMenuLink('Child in menu', $child->id(), $parent_link->getPluginId());
+
+    $I->amOnPage($child->toUrl()->toString());
+    $items = $this->grabStructuredData($I);
+
+    $I->assertArrayHasKey('Organization', $items);
+    $I->assertArrayNotHasKey('WebSite', $items);
+    $I->assertSame($items['Organization']['@id'], $items['WebPage']['publisher']['@id']);
+    $I->assertSame(
+      ['Home', 'Parent in menu', 'Structured Child'],
+      array_column($items['WebPage']['breadcrumb']['itemListElement'], 'name')
+    );
+  }
+
+  /**
+   * Error pages and private pages have no structured data.
+   */
+  public function testHiddenPages(AcceptanceTester $I) {
+    $I->amOnPage('/structured-data-missing-page');
+    $I->seeResponseCodeIs(404);
+    $I->dontSeeElement('script[type="application/ld+json"]');
+
+    $private_page = $I->createEntity(['type' => 'hs_private_page', 'title' => 'Structured Private']);
+    $I->logInWithRole('site_manager');
+    $I->amOnPage($private_page->toUrl()->toString());
+    $I->seeResponseCodeIs(200);
+    $I->canSee('Structured Private', 'h1');
+    $I->dontSeeElement('script[type="application/ld+json"]');
+  }
+
+  /**
+   * Create a link to a node in the main menu.
+   */
+  protected function createMenuLink(string $title, $node_id, string $parent = '') {
+    $link = MenuLinkContent::create([
+      'title' => $title,
+      'link' => ['uri' => "entity:node/$node_id"],
+      'menu_name' => 'main',
+      'parent' => $parent,
+    ]);
+    $link->save();
+    $this->menuLinks[] = $link;
+    return $link;
+  }
+
+  /**
+   * Get the structured data of the current page, keyed by type.
+   */
+  protected function grabStructuredData(AcceptanceTester $I): array {
+    $I->seeNumberOfElements('script[type="application/ld+json"]', 1);
+    $data = json_decode($I->grabTextFrom('script[type="application/ld+json"]'), TRUE);
+    $I->assertSame('https://schema.org', $data['@context']);
+    return array_column($data['@graph'], NULL, '@type');
+  }
+
+}

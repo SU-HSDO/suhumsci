@@ -16,12 +16,14 @@ use Drupal\Core\Field\FieldItemListInterface;
 use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\Routing\RouteMatchInterface;
 use Drupal\Core\Session\AccountInterface;
+use Drupal\Core\Session\AnonymousUserSession;
 use Drupal\menu_link_content\MenuLinkContentInterface;
 use Drupal\menu_position\Entity\MenuPositionRule;
 use Drupal\node\NodeInterface;
 use Drupal\paragraphs\Plugin\Field\FieldWidget\ParagraphsWidget;
 use Drupal\pathauto\PathautoPatternInterface;
 use Drupal\su_humsci_profile\HumsciCleanup;
+use Drupal\su_humsci_profile\MenuBreadcrumbList;
 use Drupal\user\Entity\Role;
 use Drupal\user\RoleInterface;
 use Drupal\user\UserInterface;
@@ -204,10 +206,46 @@ function su_humsci_profile_entity_presave(EntityInterface $entity) {
 }
 
 /**
+ * Implements hook_schema_metatag_property_type_plugins_alter().
+ */
+function su_humsci_profile_schema_metatag_property_type_plugins_alter(array &$definitions): void {
+  $definitions['breadcrumb_list']['class'] = MenuBreadcrumbList::class;
+}
+
+/**
+ * Check if the current page should have no structured data.
+ *
+ * @param mixed $entity
+ *   The entity the meta tags are for, if any.
+ *
+ * @return bool
+ *   TRUE for error pages and for content that is not public.
+ */
+function _su_humsci_profile_hide_structured_data(mixed $entity): bool {
+  // Sites can use one of their own pages as the error page, in which case the
+  // route is the one of that page.
+  $is_error_page = in_array(\Drupal::routeMatch()->getRouteName(), ['system.403', 'system.404'], TRUE)
+    || \Drupal::request()->query->has('_exception_statuscode');
+  if ($is_error_page) {
+    return TRUE;
+  }
+
+  return $entity instanceof EntityInterface && !$entity->access('view', new AnonymousUserSession());
+}
+
+/**
  * Implements hook_metatags_alter().
  */
 function su_humsci_profile_metatags_alter(array &$metatags, array &$context) {
   $entity = $context['entity'];
+
+  if (_su_humsci_profile_hide_structured_data($entity)) {
+    $metatags = array_filter($metatags, fn ($tag) => !str_starts_with($tag, 'schema_'), ARRAY_FILTER_USE_KEY);
+  }
+  elseif (\Drupal::service('path.matcher')->isFrontPage()) {
+    // The home page has nothing above it, so its trail would be empty.
+    unset($metatags['schema_web_page_breadcrumb']);
+  }
 
   if ($entity instanceof NodeInterface
       && $entity->bundle() == 'hs_basic_page'

@@ -211,3 +211,16 @@ function su_humsci_profile_update_11008(): string {
   }
   return t('layout_builder_expose_all_field_blocks module was already uninstalled.');
 }
+
+/**
+ * Enable the Schema.org Metatag modules on all sites.
+ */
+function su_humsci_profile_update_11009(): string {
+  $modules = ['schema_metatag', 'schema_organization', 'schema_web_page', 'schema_web_site'];
+  $to_install = array_filter($modules, fn ($module) => !\Drupal::moduleHandler()->moduleExists($module));
+  if (empty($to_install)) {
+    return t('The Schema.org Metatag modules were already enabled.');
+  }
+  \Drupal::service('module_installer')->install($to_install);
+  return t('Enabled modules: @modules.', ['@modules' => implode(', ', $to_install)]);
+}

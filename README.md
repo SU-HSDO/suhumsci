@@ -87,6 +87,7 @@ In April 2026 this repository moved from using BLT to SWS Drush Commands (SWSDC)
 - [GitHub Codespaces](docs/GithubCodespaces.md)
 - [Module Evaluation](docs/ModuleEvaluation.md)
 - [Site Customization Patterns](docs/SiteCustomizationPatterns.md)
+- [Structured Data](docs/StructuredData.md) (JSON-LD for search engines and AI assistants)
 - [Tugboat Previews](docs/Tugboat.md)
 
 ### Process Guides

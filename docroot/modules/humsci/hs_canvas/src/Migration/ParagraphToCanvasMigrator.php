@@ -270,12 +270,10 @@ class ParagraphToCanvasMigrator {
       $this->skipped['hs_view (no Canvas block)'] = ($this->skipped['hs_view (no Canvas block)'] ?? 0) + 1;
       return;
     }
-    $this->items[] = $this->item($component, [
-      'label' => '',
-      'label_display' => '0',
-      'views_label' => '',
-      'items_per_page' => 'none',
-    ], $parent, $slot);
+    // Start from the block's own defaults: the items_per_page type differs
+    // between Views depending on whether the display allows overriding it.
+    $inputs = array_diff_key($component->getSettings()['default_settings'] ?? [], array_flip(['id', 'provider']));
+    $this->items[] = $this->item($component, ['label' => ''] + $inputs, $parent, $slot);
   }
 
   /**

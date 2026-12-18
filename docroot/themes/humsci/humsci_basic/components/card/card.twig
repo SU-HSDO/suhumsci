@@ -16,7 +16,7 @@
         </div></div>
       {% endif %}
       <div class="hb-card__content">
-        <div class="hb-card__title"><{{ heading_level }}>{{ title_markup }}</{{ heading_level }}></div>
+        {% if title %}<div class="hb-card__title"><{{ heading_level }}>{{ title_markup }}</{{ heading_level }}></div>{% endif %}
         {% if body %}<div class="hb-card__description">{{ body }}</div>{% endif %}
         {% if link_url %}<div class="hb-card__decorative-link"><a href="{{ link_url }}">{{ link_text|default('Read more') }}</a></div>{% endif %}
       </div>
@@ -35,7 +35,7 @@
       </div></div>
     {% endif %}
     <div class="hb-card__content">
-      <div class="hb-card__title"><{{ heading_level }}>{{ title_markup }}</{{ heading_level }}></div>
+      {% if title %}<div class="hb-card__title"><{{ heading_level }}>{{ title_markup }}</{{ heading_level }}></div>{% endif %}
       {% if body %}<div class="hb-card__description">{{ body }}</div>{% endif %}
       {% if link_url and style == 'vertical-button' %}
         <div class="hs-button"><a href="{{ link_url }}">{{ link_text|default('Read more') }}</a></div>

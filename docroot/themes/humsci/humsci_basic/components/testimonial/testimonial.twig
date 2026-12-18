@@ -2,7 +2,7 @@
 <div class="paragraph-item ptype-hs-testimonial">
 {{ attach_library(active_theme() ~ '/pattern-testimonial') }}
 {% set position_class = quote_position|default('top') %}
-{% set quote_markup %}<blockquote class="hb-testimonial__quote hb-testimonial__quote--{{ position_class }}">{{ quote }}</blockquote>{% endset %}
+{% set quote_markup %}{% if quote %}<blockquote class="hb-testimonial__quote hb-testimonial__quote--{{ position_class }}">{{ quote }}</blockquote>{% endif %}{% endset %}
 {% set author %}
   <figcaption class="hb-testimonial__author-block">
     {% if image %}

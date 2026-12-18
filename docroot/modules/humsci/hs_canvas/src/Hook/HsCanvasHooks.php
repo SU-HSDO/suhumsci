@@ -55,6 +55,8 @@ class HsCanvasHooks {
    */
   const BLOCK_COMPONENT_ALLOWLIST = [
     'block.views_block.hs_default_',
+    // Site-built Views, which editors already place with the View paragraph.
+    'block.views_block.custm_',
     'block.hs_blocks_back_to_top_block',
   ];
 
@@ -65,6 +67,8 @@ class HsCanvasHooks {
     'block.views_block.hs_default_manage_content-',
     'block.views_block.hs_default_duplicate_events-',
     'block.views_block.hs_default_search-',
+    // Needs a taxonomy term from the URL, which Canvas cannot provide.
+    'block.views_block.hs_default_taxonomy_term-feed_block',
   ];
 
   /**

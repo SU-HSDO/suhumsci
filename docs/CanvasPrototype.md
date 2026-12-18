@@ -58,11 +58,10 @@ It covers:
     - `/news/canvas-demo-news-1`: a News Item rendered by the News content template
     - `/canvas/editor/node/<NID>`: the Canvas editor for any of those nodes. Example: `/canvas/editor/node/2`
 
-> **Tip:** To compare against the legacy rendering, disable the Flexible Page content template and reload the page. The Paragraphs and Layout Builder data is kept, so the old display returns. Set the status back to `true` to re-enable it.
+> **Tip:** To compare against the legacy rendering, turn the content templates off and reload the page. The Paragraphs and Layout Builder data is kept, so the old display returns. Run the command again with `on` to switch back.
 >
 > ```bash
-> drush @default.local cset canvas.content_template.node.hs_basic_page.full status false -y
-> drush @default.local cr
+> drush @default.local hs-canvas:template-status off
 > ```
 
 ## Drush Commands
@@ -73,7 +72,8 @@ It covers:
 | `hs-canvas:generate-legacy` (`hscg`) | Create demo Flexible Pages, Events and News Items using the legacy fields |
 | `hs-canvas:templates` (`hsct`) | Rebuild the three content templates from code |
 | `hs-canvas:migrate [<NIDS>] --dry-run` (`hscm`) | Convert Flexible Page Paragraphs into Canvas regions. Example: `hs-canvas:migrate 2,3 --dry-run` |
-| `hs-canvas:curate-library` | Disable every block component that is not on the allowlist |
+| `hs-canvas:template-status <on\|off>` | Turn all content templates on or off. Example: `hs-canvas:template-status off` |
+| `hs-canvas:curate-library` | Enable allowlisted block components and disable the rest. Components Canvas disabled itself stay disabled |
 
 > **Warning:** `hs-canvas:templates` deletes and recreates the templates. Any edits made to a template in the Canvas UI are lost.
 
@@ -146,4 +146,17 @@ npx playwright test
 - **Multisite config:** Canvas generates a component config entity for every block plugin, including site-specific blocks. Exporting from one site into `config/default` doesn't scale across HSDP sites. A production rollout needs those entities generated per site or ignored.
 - **Canvas Pages:** Site Managers get a 403 from the Canvas Pages API in the editor. The prototype doesn't use Canvas Pages.
 - **Legacy code:** Layout Builder and Paragraphs remain installed and enabled. Person, Course, Publication and other content types still use Layout Builder.
-- **Rollout:** migrating a live site needs a per-site plan covering the unsupported Paragraph types, editor training, and a rollback using node revisions.
+- **Sidebar menu:** the legacy Flexible Page, Event and News displays place the section menu (`menu_block:main`) in a Layout Builder sidebar. The content templates don't include it, so pages lose the sidebar and the content spans the full width.
+- **Page titles:** the Flexible Page template always shows the title. Pages that hide it through a Layout Builder override, such as a site's home page, show it twice.
+- **Per-node Layout Builder overrides:** the migration converts Paragraphs only. Blocks placed in a node's own Layout Builder layout are not converted.
+- **Event and News fields:** the templates cover the fields the demo content uses. Event contact, speaker, event link, map link, stream and video fields, and the News source link, don't render. Multi-value fields such as Event Sponsor run together on one line.
+- **Card styles and image credits:** linked vertical postcards lose their title bar, and media image credits don't show on cards, banners or spotlights.
+
+## Rollout
+
+Syncing a production site to local with `drush drupal:sync` imports the Canvas config and turns the templates on for every Flexible Page, Event and News Item. Flexible Pages show only their title until you run `hs-canvas:migrate`. Before any shared deployment:
+
+- Ship the content templates disabled and enable them per site after migration succeeds.
+- Run `hs-canvas:migrate --dry-run` on each site first. It reports pages that fail validation and Paragraph types it skips.
+- Generate block component config per site instead of exporting it to `config/default`. Site-built Views (`custm_*`) only exist on their own site.
+- Keep a rollback path: `hs-canvas:template-status off` restores the legacy display, but edits made in Canvas after migration exist only in Canvas.

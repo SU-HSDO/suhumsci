@@ -2,7 +2,9 @@
 
 namespace Drupal\hs_canvas\Drush\Commands;
 
+use Drupal\canvas\ComponentIncompatibilityReasonRepository;
 use Drupal\canvas\Entity\Component;
+use Drupal\canvas\Entity\ContentTemplate;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\hs_canvas\ContentTemplateBuilder;
 use Drupal\hs_canvas\Hook\HsCanvasHooks;
@@ -24,6 +26,7 @@ final class HsCanvasCommands extends DrushCommands {
     protected ContentTemplateBuilder $contentTemplateBuilder,
     protected ParagraphToCanvasMigrator $migrator,
     protected EntityTypeManagerInterface $entityTypeManager,
+    protected ComponentIncompatibilityReasonRepository $reasons,
   ) {
     parent::__construct();
   }
@@ -60,10 +63,21 @@ final class HsCanvasCommands extends DrushCommands {
   public function migrate(string $nids = '', array $options = ['dry-run' => FALSE]): void {
     $storage = $this->entityTypeManager->getStorage('node');
     $ids = $nids ? explode(',', $nids) : $storage->getQuery()->accessCheck(FALSE)->condition('type', 'hs_basic_page')->execute();
+    $failed = 0;
     foreach ($storage->loadMultiple($ids) as $node) {
-      $result = $this->migrator->migrate($node, !$options['dry-run']);
+      try {
+        $result = $this->migrator->migrate($node, !$options['dry-run']);
+      }
+      catch (\RuntimeException $e) {
+        $failed++;
+        $this->logger()->error($e->getMessage());
+        continue;
+      }
       $skipped = $result['skipped'] ? ' Skipped: ' . http_build_query($result['skipped'], '', ', ') : '';
       $this->logger()->success(sprintf('node/%s "%s": %d components.%s', $node->id(), $node->label(), $result['migrated'], $skipped));
+    }
+    if ($failed) {
+      $this->logger()->warning("$failed node(s) failed validation and were not migrated.");
     }
   }
 
@@ -91,19 +105,46 @@ final class HsCanvasCommands extends DrushCommands {
   }
 
   /**
-   * Disables Canvas block components that are not on the editor allowlist.
+   * Turns the Canvas content templates on or off, to compare with legacy.
+   *
+   * `drush cset` does not work for this: it reports success, but the template
+   * status does not change.
+   */
+  #[CLI\Command(name: 'hs-canvas:template-status')]
+  #[CLI\Argument(name: 'status', description: 'on or off.')]
+  #[CLI\Usage(name: 'drush hs-canvas:template-status off', description: 'Show Flexible Pages, Events and News with their legacy displays.')]
+  public function templateStatus(string $status): void {
+    if (!in_array($status, ['on', 'off'], TRUE)) {
+      throw new \InvalidArgumentException('Status must be "on" or "off".');
+    }
+    foreach (ContentTemplate::loadMultiple() as $template) {
+      $template->setStatus($status === 'on')->save();
+      $this->logger()->success(sprintf('%s: %s', $template->id(), $status));
+    }
+  }
+
+  /**
+   * Matches Canvas block components to the editor allowlist.
    */
   #[CLI\Command(name: 'hs-canvas:curate-library')]
   #[CLI\Usage(name: 'drush hs-canvas:curate-library', description: 'Hide Devel, dashboard and reporting blocks from the Canvas library.')]
   public function curateLibrary(): void {
-    $disabled = 0;
+    $changed = ['enabled' => 0, 'disabled' => 0];
+    // Canvas records why it disabled a component (failed requirements, or a
+    // site owner's choice). Never re-enable those.
+    $reasons = $this->reasons->getReasons()['block'] ?? [];
     foreach (Component::loadMultiple() as $component) {
-      if ($component->status() && !HsCanvasHooks::blockComponentAllowed($component->id())) {
-        $component->disable()->save();
-        $disabled++;
+      if (!str_starts_with($component->id(), 'block.')) {
+        continue;
+      }
+      $allowed = HsCanvasHooks::blockComponentAllowed($component->id()) && empty($reasons[$component->id()]);
+      if ($component->status() !== $allowed) {
+        $allowed ? $component->enable() : $component->disable();
+        $component->save();
+        $changed[$allowed ? 'enabled' : 'disabled']++;
       }
     }
-    $this->logger()->success("Disabled $disabled block components.");
+    $this->logger()->success(sprintf('Enabled %d and disabled %d block components.', $changed['enabled'], $changed['disabled']));
   }
 
 }

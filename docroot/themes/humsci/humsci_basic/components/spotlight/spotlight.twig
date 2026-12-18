@@ -17,7 +17,7 @@
     {% endif %}
     <div class="hb-spotlight__text">
       <div class="hb-spotlight__text-inner">
-        <h2 class="hb-spotlight__title">{{ title }}</h2>
+        {% if title %}<h2 class="hb-spotlight__title">{{ title }}</h2>{% endif %}
         {% if body %}<div class="field-hs-spotlight-body text-long label-hidden">{{ body }}</div>{% endif %}
         {% if link_url %}<div class="field-hs-spotlight-link link label-hidden"><a href="{{ link_url }}">{{ link_text|default('Learn more') }}</a></div>{% endif %}
       </div>

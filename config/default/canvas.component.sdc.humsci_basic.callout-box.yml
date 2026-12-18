@@ -10,9 +10,55 @@ dependencies:
     - text
   theme:
     - humsci_basic
-active_version: 4292a0b6d441a61c
+active_version: e47858cc020fc807
 versioned_properties:
   active:
+    settings:
+      prop_field_definitions:
+        body:
+          required: false
+          field_type: text_long
+          field_storage_settings: {  }
+          field_instance_settings:
+            allowed_formats:
+              - basic_html
+          field_widget: text_textarea
+          default_value:
+            -
+              value: '<p><strong>Note:</strong> Applications close January 15.</p>'
+              format: basic_html
+          expression: ℹ︎text_long␟processed
+          derived_schema_metadata:
+            string_shape:
+              contentMediaType: text/html
+              x-formatting-context: block
+        alignment:
+          required: false
+          field_type: list_string
+          field_storage_settings:
+            allowed_values_function: canvas_load_allowed_values_for_component_prop
+          field_instance_settings: {  }
+          field_widget: options_select
+          default_value:
+            -
+              value: right
+          expression: ℹ︎list_string␟value
+          derived_schema_metadata: {  }
+        background:
+          required: false
+          field_type: list_string
+          field_storage_settings:
+            allowed_values_function: canvas_load_allowed_values_for_component_prop
+          field_instance_settings: {  }
+          field_widget: options_select
+          default_value:
+            -
+              value: default
+          expression: ℹ︎list_string␟value
+          derived_schema_metadata: {  }
+    fallback_metadata:
+      slot_definitions: {  }
+  4292a0b6d441a61c:
     settings:
       prop_field_definitions:
         body:

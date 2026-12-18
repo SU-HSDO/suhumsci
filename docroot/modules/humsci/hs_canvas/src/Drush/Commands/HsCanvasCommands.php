@@ -2,8 +2,10 @@
 
 namespace Drupal\hs_canvas\Drush\Commands;
 
+use Drupal\canvas\Entity\Component;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\hs_canvas\ContentTemplateBuilder;
+use Drupal\hs_canvas\Hook\HsCanvasHooks;
 use Drupal\hs_canvas\LegacyContentGenerator;
 use Drupal\hs_canvas\Migration\ParagraphToCanvasMigrator;
 use Drush\Attributes as CLI;
@@ -86,6 +88,22 @@ final class HsCanvasCommands extends DrushCommands {
       }
       $this->logger()->success($line);
     }
+  }
+
+  /**
+   * Disables Canvas block components that are not on the editor allowlist.
+   */
+  #[CLI\Command(name: 'hs-canvas:curate-library')]
+  #[CLI\Usage(name: 'drush hs-canvas:curate-library', description: 'Hide Devel, dashboard and reporting blocks from the Canvas library.')]
+  public function curateLibrary(): void {
+    $disabled = 0;
+    foreach (Component::loadMultiple() as $component) {
+      if ($component->status() && !HsCanvasHooks::blockComponentAllowed($component->id())) {
+        $component->disable()->save();
+        $disabled++;
+      }
+    }
+    $this->logger()->success("Disabled $disabled block components.");
   }
 
 }

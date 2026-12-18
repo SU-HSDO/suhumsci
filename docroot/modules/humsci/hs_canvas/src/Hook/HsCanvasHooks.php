@@ -3,6 +3,7 @@
 namespace Drupal\hs_canvas\Hook;
 
 use Drupal\block\BlockInterface;
+use Drupal\canvas\Entity\Component;
 use Drupal\canvas\Entity\ContentTemplate;
 use Drupal\canvas\PropShape\CandidateStorablePropShape;
 use Drupal\Core\Access\AccessResult;
@@ -44,6 +45,59 @@ class HsCanvasHooks {
   const REPLACED_FIELDS = [
     'hs_basic_page' => ['field_hs_page_components', 'field_hs_page_hero', 'layout_builder__layout'],
   ];
+
+  /**
+   * Block component ID prefixes editors may place.
+   *
+   * Canvas offers every block plugin without required context, which on this
+   * platform includes Devel, dashboard and reporting blocks. Editors only need
+   * the H&S listing views and a few site blocks.
+   */
+  const BLOCK_COMPONENT_ALLOWLIST = [
+    'block.views_block.hs_default_',
+    'block.hs_blocks_back_to_top_block',
+  ];
+
+  /**
+   * Block component ID prefixes excluded even when they match the allowlist.
+   */
+  const BLOCK_COMPONENT_DENYLIST = [
+    'block.views_block.hs_default_manage_content-',
+    'block.views_block.hs_default_duplicate_events-',
+    'block.views_block.hs_default_search-',
+  ];
+
+  /**
+   * Implements hook_ENTITY_TYPE_presave() for Canvas components.
+   *
+   * Newly discovered block components start disabled unless allowlisted.
+   */
+  #[Hook('component_presave')]
+  public function componentPresave(Component $component): void {
+    if ($component->isNew() && !self::blockComponentAllowed($component->id())) {
+      $component->disable();
+    }
+  }
+
+  /**
+   * Whether a Canvas component may be offered to editors.
+   */
+  public static function blockComponentAllowed(string $id): bool {
+    if (!str_starts_with($id, 'block.')) {
+      return TRUE;
+    }
+    foreach (self::BLOCK_COMPONENT_DENYLIST as $prefix) {
+      if (str_starts_with($id, $prefix)) {
+        return FALSE;
+      }
+    }
+    foreach (self::BLOCK_COMPONENT_ALLOWLIST as $prefix) {
+      if (str_starts_with($id, $prefix)) {
+        return TRUE;
+      }
+    }
+    return FALSE;
+  }
 
   /**
    * Implements hook_block_access().

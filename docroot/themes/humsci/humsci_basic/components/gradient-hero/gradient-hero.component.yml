@@ -1,0 +1,44 @@
+$schema: https://git.drupalcode.org/project/drupal/-/raw/HEAD/core/assets/schemas/v1/metadata.schema.json
+name: Gradient hero
+description: Image with a gradient text panel. Replaces the Gradient Hero paragraph.
+group: HumSci Heroes
+props:
+  type: object
+  required: [title]
+  properties:
+    title:
+      type: string
+      title: Title
+      examples: ['Gradient hero title']
+    body:
+      type: string
+      title: Body
+      contentMediaType: text/html
+      x-formatting-context: block
+      examples: ['<p>Introductory text.</p>']
+    image:
+      $ref: json-schema-definitions://canvas.module/image
+      type: object
+      title: Image
+      examples:
+        - src: https://placehold.co/1920x784.png
+          alt: Placeholder image
+          width: 1920
+          height: 784
+    link_url:
+      type: string
+      format: uri-reference
+      title: Link URL
+      examples: ["/"]
+    link_text:
+      type: string
+      title: Link text
+      examples: ["Learn more"]
+    alignment:
+      type: string
+      title: Content alignment
+      enum: [default, right]
+      meta:enum:
+        default: Left (default)
+        right: Right
+      examples: [default]

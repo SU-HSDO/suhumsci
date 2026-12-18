@@ -1,0 +1,19 @@
+{{ attach_library(active_theme() ~ '/collection') }}
+{{ attach_library('humsci_basic/equal-height-grid') }}
+{% set classes = ['hs-paragraph-style', 'paragraph', 'paragraph--type--hs-collection'] %}
+{% if raised_cards %}{% set classes = classes|merge(['hb-raised-cards']) %}{% endif %}
+{% if uniform_height %}{% set classes = classes|merge(['hb-raised-cards--uniform-height']) %}{% endif %}
+{% if background and background != 'bg-none' %}
+  {% set classes = classes|merge([
+    'hs-paragraph-style--' ~ (background_width == 'full-width' ? 'well-full-width' : 'well'),
+    'hs-paragraph-style--' ~ background|clean_class ~ '-well',
+  ]) %}
+{% endif %}
+<div class="{{ classes|join(' ') }}">
+  {% if title and title_display|default('visible') != 'none' %}
+    <h2 class="{{ title_display == 'visually-hidden' ? 'visually-hidden' : '' }}">{{ title }}</h2>
+  {% endif %}
+  <div class="field-hs-collection-items item-per-row--{{ per_row|default(3) }}">
+    {{ items }}
+  </div>
+</div>

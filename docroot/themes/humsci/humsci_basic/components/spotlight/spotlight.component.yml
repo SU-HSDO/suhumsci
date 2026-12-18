@@ -1,0 +1,68 @@
+$schema: https://git.drupalcode.org/project/drupal/-/raw/HEAD/core/assets/schemas/v1/metadata.schema.json
+name: Spotlight
+description: Large image beside a title, text and link. Replaces the Spotlight paragraph.
+group: HumSci Content
+props:
+  type: object
+  required: [title]
+  properties:
+    title:
+      type: string
+      title: Title
+      examples: ['Spotlight title']
+    body:
+      type: string
+      title: Body
+      contentMediaType: text/html
+      x-formatting-context: block
+      examples: ['<p>Supporting text for the spotlight.</p>']
+    image:
+      $ref: json-schema-definitions://canvas.module/image
+      type: object
+      title: Image
+      examples:
+        - src: https://placehold.co/1200x900.png
+          alt: Placeholder image
+          width: 1200
+          height: 900
+    link_url:
+      type: string
+      format: uri-reference
+      title: Link URL
+      examples: ['/']
+    link_text:
+      type: string
+      title: Link text
+      examples: ['Learn more']
+    image_position:
+      type: string
+      title: Image position
+      enum: [right, left]
+      meta:enum:
+        right: Right
+        left: Left
+      examples: [right]
+    style:
+      type: string
+      title: Style
+      enum: [framed, expanded]
+      meta:enum:
+        framed: Framed
+        expanded: Expanded
+      examples: [framed]
+    background:
+      type: string
+      title: Background
+      enum: [default, gray]
+      meta:enum:
+        default: Default
+        gray: Gray
+      examples: [default]
+    image_height:
+      type: string
+      title: Image height
+      enum: [tall, short]
+      meta:enum:
+        tall: Tall
+        short: Short
+      examples: [tall]

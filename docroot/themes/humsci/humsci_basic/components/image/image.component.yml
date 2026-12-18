@@ -1,0 +1,21 @@
+$schema: https://git.drupalcode.org/project/drupal/-/raw/HEAD/core/assets/schemas/v1/metadata.schema.json
+name: Image
+description: A single image with an optional caption.
+group: HumSci Content
+props:
+  type: object
+  required: [image]
+  properties:
+    image:
+      $ref: json-schema-definitions://canvas.module/image
+      type: object
+      title: Image
+      examples:
+        - src: https://placehold.co/720x480.png
+          alt: Placeholder image
+          width: 720
+          height: 480
+    caption:
+      type: string
+      title: Caption
+      examples: ['Photo caption']

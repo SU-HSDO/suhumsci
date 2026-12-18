@@ -1,0 +1,36 @@
+$schema: https://git.drupalcode.org/project/drupal/-/raw/HEAD/core/assets/schemas/v1/metadata.schema.json
+name: Hero with text overlay
+description: Full-width image with overlaid title, text and link. Replaces the Hero Image paragraph.
+group: HumSci Heroes
+props:
+  type: object
+  required: [image]
+  properties:
+    image:
+      $ref: json-schema-definitions://canvas.module/image
+      type: object
+      title: Image
+      examples:
+        - src: https://placehold.co/1920x784.png
+          alt: Placeholder image
+          width: 1920
+          height: 784
+    title:
+      type: string
+      title: Title
+      examples: ['Hero title']
+    body:
+      type: string
+      title: Body
+      contentMediaType: text/html
+      x-formatting-context: block
+      examples: ['<p>A sentence that introduces the page.</p>']
+    link_url:
+      type: string
+      format: uri-reference
+      title: Link URL
+      examples: ["/"]
+    link_text:
+      type: string
+      title: Link text
+      examples: ["Learn more"]

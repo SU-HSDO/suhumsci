@@ -1,0 +1,17 @@
+{{ attach_library(active_theme() ~ '/pattern-hero') }}
+{{ attach_library('humsci_basic/page-scroll-animations') }}
+{% set has_text = title or body or link_url %}
+<div class="hb-hero-overlay{{ has_text ? '' : ' hb-hero-overlay--no-text' }}">
+  <div class="hb-hero-overlay__inner">
+    <div class="hb-hero-overlay__image-wrapper">
+      {{ include('humsci_basic:media-image', {image: image, loading: 'eager'}, with_context = false) }}
+    </div>
+    {% if has_text %}
+      <div class="hb-hero-overlay__text">
+        {% if title %}<h2>{{ title }}</h2>{% endif %}
+        {% if body %}<div class="field-hs-hero-body text-long label-hidden">{{ body }}</div>{% endif %}
+        {% if link_url %}<div class="field-hs-hero-link link label-hidden"><a href="{{ link_url }}">{{ link_text|default('Learn more') }}</a></div>{% endif %}
+      </div>
+    {% endif %}
+  </div>
+</div>

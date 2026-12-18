@@ -1,0 +1,6 @@
+{% set level = level|default('h2') %}
+{% if page_title %}
+  <div class="title string label-hidden node__title"><{{ level }}>{{ text }}</{{ level }}></div>
+{% else %}
+  <{{ level }} class="hs-heading">{{ text }}</{{ level }}>
+{% endif %}

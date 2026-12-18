@@ -1,0 +1,19 @@
+{{ attach_library(active_theme() ~ '/three-column-w-image') }}
+<div class="decanter-grid hb-three-column-w-image clearfix hb-three-column-w-image--no-sidebar">
+  <div class="hb-layout-builder-main-content hb-three-column-w-image__main">
+    {% if title %}
+      <div class="hb-three-column-w-image__main-title">
+        <div class="layout__region hb-three-column-w-image__title-text">{{ title }}</div>
+      </div>
+    {% endif %}
+    <div class="hb-three-column-w-image__main-top">
+      <div class="layout__region hb-three-column-w-image__main-top-text">{{ details }}</div>
+      {% if image %}
+        <div class="hb-three-column-w-image__main-top-image layout__region align-{{ image_alignment|default('right') }}">{{ image }}</div>
+      {% endif %}
+    </div>
+    <div class="hb-three-column-w-image__main-body">
+      <div class="main-below layout__region">{{ body }}</div>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,55 @@
+$schema: https://git.drupalcode.org/project/drupal/-/raw/HEAD/core/assets/schemas/v1/metadata.schema.json
+name: Collection
+description: A grid of components, one to four per row. Replaces the Collection paragraph.
+group: HumSci Layout
+props:
+  type: object
+  properties:
+    title:
+      type: string
+      title: Title
+      examples: ['Featured programs']
+    title_display:
+      type: string
+      title: Title display
+      enum: [visible, visually-hidden, none]
+      meta:enum:
+        visible: Visible
+        visually-hidden: Screen readers only
+        none: Hidden
+      examples: [visible]
+    per_row:
+      type: integer
+      title: Items per row
+      enum: [1, 2, 3, 4]
+      examples: [3]
+    raised_cards:
+      type: boolean
+      title: Raised cards
+      examples: [false]
+    uniform_height:
+      type: boolean
+      title: Uniform card height
+      examples: [false]
+    background:
+      type: string
+      title: Background
+      enum: [bg-none, default, gray, light]
+      meta:enum:
+        bg-none: None
+        default: Default
+        gray: Gray
+        light: Vibrant
+      examples: [bg-none]
+    background_width:
+      type: string
+      title: Background width
+      enum: [limited-width, full-width]
+      meta:enum:
+        limited-width: Limited width
+        full-width: Full width
+      examples: [limited-width]
+slots:
+  items:
+    title: Items
+    description: Cards or other components laid out in the grid.

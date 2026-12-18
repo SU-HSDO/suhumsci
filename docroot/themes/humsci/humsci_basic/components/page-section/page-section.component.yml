@@ -1,0 +1,18 @@
+$schema: https://git.drupalcode.org/project/drupal/-/raw/HEAD/core/assets/schemas/v1/metadata.schema.json
+name: Page section
+description: A full-width or main-column section of a page. Replaces Layout Builder's one-column sections.
+group: HumSci Layout
+props:
+  type: object
+  properties:
+    width:
+      type: string
+      title: Width
+      enum: [main, full]
+      meta:enum:
+        main: Main column
+        full: Full width
+      examples: [main]
+slots:
+  content:
+    title: Content

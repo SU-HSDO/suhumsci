@@ -1,0 +1,42 @@
+$schema: https://git.drupalcode.org/project/drupal/-/raw/HEAD/core/assets/schemas/v1/metadata.schema.json
+name: Color band
+description: A colored band with an optional title, text and link. Replaces the Color Band paragraph.
+group: HumSci Content
+props:
+  type: object
+  properties:
+    title:
+      type: string
+      title: Title
+      examples: ['Join us this fall']
+    text:
+      type: string
+      title: Text
+      examples: ['Color bands separate sections and highlight calls to action.']
+    link_url:
+      type: string
+      format: uri-reference
+      title: Link URL
+      examples: ['/']
+    link_text:
+      type: string
+      title: Link text
+      examples: ['Get started']
+    color:
+      type: string
+      title: Color
+      enum: [default, cardinal, gray, light]
+      meta:enum:
+        default: Default
+        cardinal: Cardinal
+        gray: Gray
+        light: Light
+      examples: [default]
+    width:
+      type: string
+      title: Width
+      enum: [limited-width, full-width]
+      meta:enum:
+        limited-width: Limited width
+        full-width: Full width
+      examples: [limited-width]

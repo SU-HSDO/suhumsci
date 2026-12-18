@@ -1,0 +1,14 @@
+{{ attach_library(active_theme() ~ '/pattern-gradient-hero') }}
+{{ attach_library('humsci_basic/page-scroll-animations') }}
+<div class="hb-gradient-hero{{ alignment == 'right' ? ' hb-gradient-hero--content-right' : '' }}">
+  {% if image %}
+    <div class="hb-gradient-hero__image-wrapper">
+      {{ include('humsci_basic:media-image', {image: image, loading: 'eager'}, with_context = false) }}
+    </div>
+  {% endif %}
+  <div class="hb-gradient-hero__text">
+    <h2>{{ title }}</h2>
+    {% if body %}<div class="field-hs-gradient-hero-body text-long label-hidden">{{ body }}</div>{% endif %}
+    {% if link_url %}<div class="field-hs-gradient-hero-link link label-hidden"><a href="{{ link_url }}">{{ link_text|default('Learn more') }}</a></div>{% endif %}
+  </div>
+</div>

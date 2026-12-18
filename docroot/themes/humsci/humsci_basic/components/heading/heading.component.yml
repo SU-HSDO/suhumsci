@@ -1,0 +1,22 @@
+$schema: https://git.drupalcode.org/project/drupal/-/raw/HEAD/core/assets/schemas/v1/metadata.schema.json
+name: Heading
+description: A page or section heading.
+group: HumSci Content
+props:
+  type: object
+  required: [text]
+  properties:
+    text:
+      type: string
+      title: Text
+      examples: ['Section heading']
+    level:
+      $ref: json-schema-definitions://canvas.module/heading-element
+      title: Heading level
+      type: string
+      examples: [h2]
+    page_title:
+      type: boolean
+      title: Style as the page title
+      description: Wraps the heading in the node title markup so the theme's page title styles apply.
+      examples: [false]

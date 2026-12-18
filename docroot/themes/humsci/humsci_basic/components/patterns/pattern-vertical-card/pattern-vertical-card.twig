@@ -1,0 +1,79 @@
+{% set attributes = attributes.addClass(['hb-card', 'hb-vertical-card']) %}
+
+{% if not image %}
+  {%- set attributes = attributes.addClass('hb-card--no-image') -%}
+{% endif %}
+
+{% if link_url %}
+  {% set attributes = attributes.setAttribute('data-link-url', link_url) %}
+{% endif %}
+
+{% if link_text %}
+  {% set attributes = attributes.setAttribute('data-link-text', link_text) %}
+{% endif %}
+
+<div{{ attributes }}>
+
+  {% if image %}
+    <div class="hb-card__graphics">
+      <div class="hb-card__img">
+        {{ image }}
+      </div>
+    </div>
+  {% endif %}
+
+  <div class="hb-card__content">
+    {% if category %}
+        <div class="hb-card__category">{{ category }}</div>
+    {% endif %}
+
+    {% if title %}
+      <div class="hb-card__title">
+      {% set title_content %}
+        {% if href %}
+          <a href="{{ href }}">{{ title }}</a>
+        {% else %}
+          {{ title }}
+        {% endif %}
+      {% endset %}
+      {% if title|render matches '/<\\/h\\d>/' %}
+        {{ title_content }}
+      {% else %}
+        <{{ heading_tag }}>
+          {{ title_content }}
+        </{{ heading_tag }}>
+      {% endif %}
+      </div>
+    {% endif %}
+
+    {% if subcontent %}
+      <div class="hb-card__subcontent">
+        {% if subcontent['#sources'] %}
+          {% for field in subcontent['#sources'] %}
+            {% if field %}
+              <div class="hb-card__subcontent-item">
+                {{ field }}
+              </div>
+            {% endif %}
+          {% endfor %}
+        {% else %}
+          <div class="hb-card__subcontent-item">
+            {{ subcontent }}
+          </div>
+        {% endif %}
+      </div>
+    {% endif %}
+
+    {% if description %}
+      <div class="hb-card__description">{{ description }}</div>
+    {% endif %}
+
+    {% if author %}
+      <div class="hb-card__author">{{ author }}</div>
+    {% endif %}
+
+    {% if year %}
+      <div class="hb-card__year">{{ year }}</div>
+    {% endif %}
+  </div>
+</div>

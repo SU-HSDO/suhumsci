@@ -1,0 +1,154 @@
+uuid: afa06be1-caf9-48c8-b948-79bfd5aeb885
+langcode: en
+status: true
+dependencies:
+  config:
+    - canvas.component.sdc.humsci_basic.button
+    - canvas.component.sdc.humsci_basic.heading
+    - canvas.component.sdc.humsci_basic.image
+    - canvas.component.sdc.humsci_basic.labeled-value
+    - canvas.component.sdc.humsci_basic.page-layout-image
+    - canvas.component.sdc.humsci_basic.page-section
+    - canvas.component.sdc.humsci_basic.page-wrapper
+    - canvas.component.sdc.humsci_basic.text
+    - core.entity_view_mode.node.full
+    - field.field.media.image.field_media_image
+    - field.field.node.hs_event.body
+    - field.field.node.hs_event.canvas_slot_content
+    - field.field.node.hs_event.field_hs_event_admission
+    - field.field.node.hs_event.field_hs_event_image
+    - field.field.node.hs_event.field_hs_event_location
+    - field.field.node.hs_event.field_hs_event_registration
+    - field.field.node.hs_event.field_hs_event_sponsor
+    - filter.format.minimal_html
+    - filter.format.plain_text
+    - image.style.canvas_parametrized_width
+    - media.type.image
+    - node.type.hs_event
+  module:
+    - file
+    - media
+    - node
+    - options
+id: node.hs_event.full
+content_entity_type_id: node
+content_entity_type_bundle: hs_event
+content_entity_type_view_mode: full
+component_tree:
+  '0:abebb338-b34a-40e6-912f-986a275bb93a':
+    uuid: abebb338-b34a-40e6-912f-986a275bb93a
+    component_id: sdc.humsci_basic.page-wrapper
+    component_version: fd02eeca86ebf268
+    inputs:
+      page_type: event
+  '0:content:0:body:0:6f7d9571-8bce-49f7-ad44-c44510dd2e68':
+    parent_uuid: d3c0de3c-8107-4548-a43f-c15cbe63e06e
+    slot: body
+    uuid: 6f7d9571-8bce-49f7-ad44-c44510dd2e68
+    component_id: sdc.humsci_basic.text
+    component_version: 6479ff5a836ac7bb
+    inputs:
+      text:
+        sourceType: entity-field
+        expression: 'ℹ︎␜entity:node:hs_event␝body␞␟processed'
+  '0:content:0:d3c0de3c-8107-4548-a43f-c15cbe63e06e':
+    parent_uuid: abebb338-b34a-40e6-912f-986a275bb93a
+    slot: content
+    uuid: d3c0de3c-8107-4548-a43f-c15cbe63e06e
+    component_id: sdc.humsci_basic.page-layout-image
+    component_version: 3613a37fe35759f2
+    inputs:
+      image_alignment: right
+  '0:content:0:details:0:8c98594a-2718-486f-80bb-0ee184fe91a6':
+    parent_uuid: d3c0de3c-8107-4548-a43f-c15cbe63e06e
+    slot: details
+    uuid: 8c98594a-2718-486f-80bb-0ee184fe91a6
+    component_id: sdc.humsci_basic.labeled-value
+    component_version: e382215f774bcd25
+    inputs:
+      label: Date
+      value:
+        sourceType: entity-field
+        expression: 'ℹ︎␜entity:node:hs_event␝hs_canvas_event_when␞␟value'
+  '0:content:0:details:1:434a99cd-5557-445e-8af8-271e4394663d':
+    parent_uuid: d3c0de3c-8107-4548-a43f-c15cbe63e06e
+    slot: details
+    uuid: 434a99cd-5557-445e-8af8-271e4394663d
+    component_id: sdc.humsci_basic.labeled-value
+    component_version: e382215f774bcd25
+    inputs:
+      label: 'Event Sponsor'
+      value:
+        sourceType: entity-field
+        expression: 'ℹ︎␜entity:node:hs_event␝field_hs_event_sponsor␞␟value'
+  '0:content:0:details:2:aab48564-3a36-418f-ad5a-1fb818f57a0f':
+    parent_uuid: d3c0de3c-8107-4548-a43f-c15cbe63e06e
+    slot: details
+    uuid: aab48564-3a36-418f-ad5a-1fb818f57a0f
+    component_id: sdc.humsci_basic.labeled-value
+    component_version: e382215f774bcd25
+    inputs:
+      label: Location
+      value:
+        sourceType: entity-field
+        expression: 'ℹ︎␜entity:node:hs_event␝field_hs_event_location␞␟value'
+  '0:content:0:details:3:2d829210-16ee-4ec8-b305-1f7a849530ae':
+    parent_uuid: d3c0de3c-8107-4548-a43f-c15cbe63e06e
+    slot: details
+    uuid: 2d829210-16ee-4ec8-b305-1f7a849530ae
+    component_id: sdc.humsci_basic.text
+    component_version: 6479ff5a836ac7bb
+    inputs:
+      text:
+        sourceType: entity-field
+        expression: 'ℹ︎␜entity:node:hs_event␝field_hs_event_admission␞␟processed'
+  '0:content:0:details:4:58ccb296-ec44-418e-9172-c116fcd977dc':
+    parent_uuid: d3c0de3c-8107-4548-a43f-c15cbe63e06e
+    slot: details
+    uuid: 58ccb296-ec44-418e-9172-c116fcd977dc
+    component_id: sdc.humsci_basic.button
+    component_version: 176f041d229b44b1
+    inputs:
+      text:
+        sourceType: entity-field
+        expression: 'ℹ︎␜entity:node:hs_event␝field_hs_event_registration␞␟title'
+      url:
+        sourceType: entity-field
+        expression: 'ℹ︎␜entity:node:hs_event␝field_hs_event_registration␞␟uri'
+      style: button
+  '0:content:0:image:0:5e173c18-73d7-4be0-be2a-1552658d37b9':
+    parent_uuid: d3c0de3c-8107-4548-a43f-c15cbe63e06e
+    slot: image
+    uuid: 5e173c18-73d7-4be0-be2a-1552658d37b9
+    component_id: sdc.humsci_basic.image
+    component_version: b0a698aae0550ffd
+    inputs:
+      image:
+        sourceType: entity-field
+        expression: 'ℹ︎␜entity:node:hs_event␝field_hs_event_image␞␟entity␜␜entity:media:image␝field_media_image␞␟{src↠src_with_alternate_widths,alt↠alt,width↠width,height↠height}'
+  '0:content:0:title:0:e7dda279-60df-40b7-aaa4-353e1b820d43':
+    parent_uuid: d3c0de3c-8107-4548-a43f-c15cbe63e06e
+    slot: title
+    uuid: e7dda279-60df-40b7-aaa4-353e1b820d43
+    component_id: sdc.humsci_basic.heading
+    component_version: 9c3138be68ca0244
+    inputs:
+      text:
+        sourceType: entity-field
+        expression: 'ℹ︎␜entity:node:hs_event␝title␞␟value'
+      level: h1
+      page_title: true
+  '0:content:1:cb4c51ea-2c13-4a1a-823d-9e35daf96315':
+    parent_uuid: abebb338-b34a-40e6-912f-986a275bb93a
+    slot: content
+    uuid: cb4c51ea-2c13-4a1a-823d-9e35daf96315
+    component_id: sdc.humsci_basic.page-section
+    component_version: 5299c137f9776b2e
+    inputs:
+      width: main
+exposed_slots:
+  canvas_slot_content:
+    component_uuid: cb4c51ea-2c13-4a1a-823d-9e35daf96315
+    slot_name: content
+    label: 'Additional content'
+page_variant: null

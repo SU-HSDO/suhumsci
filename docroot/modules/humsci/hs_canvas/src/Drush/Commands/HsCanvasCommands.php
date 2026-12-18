@@ -2,10 +2,10 @@
 
 namespace Drupal\hs_canvas\Drush\Commands;
 
+use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\hs_canvas\ContentTemplateBuilder;
 use Drupal\hs_canvas\LegacyContentGenerator;
 use Drupal\hs_canvas\Migration\ParagraphToCanvasMigrator;
-use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drush\Attributes as CLI;
 use Drush\Commands\AutowireTrait;
 use Drush\Commands\DrushCommands;
@@ -62,6 +62,29 @@ final class HsCanvasCommands extends DrushCommands {
       $result = $this->migrator->migrate($node, !$options['dry-run']);
       $skipped = $result['skipped'] ? ' Skipped: ' . http_build_query($result['skipped'], '', ', ') : '';
       $this->logger()->success(sprintf('node/%s "%s": %d components.%s', $node->id(), $node->label(), $result['migrated'], $skipped));
+    }
+  }
+
+  /**
+   * Sets up the full demo: legacy content, then migrates it into Canvas.
+   *
+   * Templates and slot fields come from config, so run `drush ci` first on a
+   * site that does not have them yet.
+   */
+  #[CLI\Command(name: 'hs-canvas:demo')]
+  #[CLI\Usage(name: 'drush hs-canvas:demo', description: 'Create demo content with Paragraphs and migrate it to Canvas.')]
+  public function demo(): void {
+    if (!$this->entityTypeManager->getStorage('content_template')->load('node.hs_basic_page.full')) {
+      $this->contentTemplateBuilder->buildAll();
+      $this->logger()->notice('Content templates were missing and have been built.');
+    }
+    foreach ($this->legacyContentGenerator->generate() as $key => $node) {
+      $line = sprintf('%s: node/%s (%s)', $key, $node->id(), $node->label());
+      if ($node->bundle() === 'hs_basic_page') {
+        $result = $this->migrator->migrate($node);
+        $line .= sprintf(', migrated %d components', $result['migrated']);
+      }
+      $this->logger()->success($line);
     }
   }
 

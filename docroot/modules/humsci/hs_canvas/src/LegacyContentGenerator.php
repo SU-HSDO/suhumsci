@@ -3,9 +3,9 @@
 namespace Drupal\hs_canvas;
 
 use Drupal\Core\Entity\EntityTypeManagerInterface;
+use Drupal\Core\Extension\ExtensionPathResolver;
 use Drupal\Core\File\FileExists;
 use Drupal\Core\File\FileSystemInterface;
-use Drupal\Core\Extension\ExtensionPathResolver;
 use Drupal\media\MediaInterface;
 use Drupal\node\NodeInterface;
 use Drupal\paragraphs\ParagraphInterface;
@@ -133,7 +133,12 @@ class LegacyContentGenerator {
     }
 
     $timeline_items = [];
-    foreach (['1891' => 'University founded', '1948' => 'School of Humanities and Sciences formed', '2026' => 'Canvas prototype'] as $year => $summary) {
+    $history = [
+      '1891' => 'University founded',
+      '1948' => 'School of Humanities and Sciences formed',
+      '2026' => 'Canvas prototype',
+    ];
+    foreach ($history as $year => $summary) {
       $timeline_items[] = $this->paragraph('hs_timeline_item', [
         'field_hs_timeline_item_summary' => $year,
         'field_hs_timeline_item_subheadin' => $summary,

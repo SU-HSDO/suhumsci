@@ -2,15 +2,16 @@
 
 namespace Drupal\hs_canvas\Hook;
 
-use Drupal\canvas\PropShape\CandidateStorablePropShape;
 use Drupal\block\BlockInterface;
+use Drupal\canvas\Entity\ContentTemplate;
+use Drupal\canvas\PropShape\CandidateStorablePropShape;
 use Drupal\Core\Access\AccessResult;
 use Drupal\Core\Access\AccessResultInterface;
 use Drupal\Core\Entity\Display\EntityFormDisplayInterface;
-use Drupal\Core\Session\AccountInterface;
 use Drupal\Core\Entity\EntityTypeInterface;
 use Drupal\Core\Field\BaseFieldDefinition;
 use Drupal\Core\Hook\Attribute\Hook;
+use Drupal\Core\Session\AccountInterface;
 use Drupal\Core\StringTranslation\TranslatableMarkup;
 use Drupal\hs_canvas\Field\FormattedFieldItemList;
 
@@ -70,7 +71,7 @@ class HsCanvasHooks {
     if ($context['entity_type'] !== 'node' || empty(self::REPLACED_FIELDS[$context['bundle']])) {
       return;
     }
-    $template = \Drupal::entityTypeManager()->getStorage('content_template')->load("node.{$context['bundle']}.full");
+    $template = ContentTemplate::load("node.{$context['bundle']}.full");
     if (!$template || !$template->status()) {
       return;
     }

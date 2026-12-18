@@ -264,8 +264,8 @@ class ParagraphToCanvasMigrator {
    * Converts a View paragraph into the matching Views block component.
    */
   protected function convertView(ParagraphInterface $p, ?string $parent, ?string $slot): void {
-    $item = $p->get('field_hs_view')->first();
-    $component = $item ? Component::load('block.views_block.' . $item->target_id . '-' . $item->display_id) : NULL;
+    $value = $p->get('field_hs_view')->first()?->getValue() ?? [];
+    $component = $value ? Component::load('block.views_block.' . $value['target_id'] . '-' . $value['display_id']) : NULL;
     if (!$component) {
       $this->skipped['hs_view (no Canvas block)'] = ($this->skipped['hs_view (no Canvas block)'] ?? 0) + 1;
       return;

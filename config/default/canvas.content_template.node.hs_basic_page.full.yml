@@ -1,0 +1,72 @@
+uuid: 7c5a8dc4-fbcd-487f-a14a-2fe0f51e1a6f
+langcode: en
+status: true
+dependencies:
+  config:
+    - canvas.component.sdc.humsci_basic.heading
+    - canvas.component.sdc.humsci_basic.page-section
+    - canvas.component.sdc.humsci_basic.page-wrapper
+    - core.entity_view_mode.node.full
+    - field.field.node.hs_basic_page.canvas_slot_content
+    - field.field.node.hs_basic_page.canvas_slot_hero
+    - node.type.hs_basic_page
+  module:
+    - node
+    - options
+id: node.hs_basic_page.full
+content_entity_type_id: node
+content_entity_type_bundle: hs_basic_page
+content_entity_type_view_mode: full
+component_tree:
+  '0:6597ab0f-2172-4d5c-af43-afaad1785935':
+    uuid: 6597ab0f-2172-4d5c-af43-afaad1785935
+    component_id: sdc.humsci_basic.page-wrapper
+    component_version: fd02eeca86ebf268
+    inputs:
+      page_type: flexible-page
+  '0:content:0:297e6c86-5932-4ca9-9bf0-7412da381708':
+    parent_uuid: 6597ab0f-2172-4d5c-af43-afaad1785935
+    slot: content
+    uuid: 297e6c86-5932-4ca9-9bf0-7412da381708
+    component_id: sdc.humsci_basic.page-section
+    component_version: 5299c137f9776b2e
+    inputs:
+      width: full
+  '0:content:1:37c12ad9-05d5-49f7-b422-a9b85bf98035':
+    parent_uuid: 6597ab0f-2172-4d5c-af43-afaad1785935
+    slot: content
+    uuid: 37c12ad9-05d5-49f7-b422-a9b85bf98035
+    component_id: sdc.humsci_basic.page-section
+    component_version: 5299c137f9776b2e
+    inputs:
+      width: main
+  '0:content:1:content:0:cd9ab796-271a-4f95-9bd7-4bf3330e366a':
+    parent_uuid: 37c12ad9-05d5-49f7-b422-a9b85bf98035
+    slot: content
+    uuid: cd9ab796-271a-4f95-9bd7-4bf3330e366a
+    component_id: sdc.humsci_basic.heading
+    component_version: 9c3138be68ca0244
+    inputs:
+      text:
+        sourceType: entity-field
+        expression: 'ℹ︎␜entity:node:hs_basic_page␝title␞␟value'
+      level: h1
+      page_title: true
+  '0:content:2:1a99fe59-bdbe-418e-9053-1cfb9a2a3e5e':
+    parent_uuid: 6597ab0f-2172-4d5c-af43-afaad1785935
+    slot: content
+    uuid: 1a99fe59-bdbe-418e-9053-1cfb9a2a3e5e
+    component_id: sdc.humsci_basic.page-section
+    component_version: 5299c137f9776b2e
+    inputs:
+      width: main
+exposed_slots:
+  canvas_slot_content:
+    component_uuid: 1a99fe59-bdbe-418e-9053-1cfb9a2a3e5e
+    slot_name: content
+    label: 'Page content'
+  canvas_slot_hero:
+    component_uuid: 297e6c86-5932-4ca9-9bf0-7412da381708
+    slot_name: content
+    label: Hero
+page_variant: null

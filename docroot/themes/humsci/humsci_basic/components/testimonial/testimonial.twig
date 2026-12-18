@@ -1,3 +1,5 @@
+{# The paragraph-item wrapper keeps the existing theme spacing and layout rules, which target Paragraphs markup. #}
+<div class="paragraph-item ptype-hs-testimonial">
 {{ attach_library(active_theme() ~ '/pattern-testimonial') }}
 {% set position_class = quote_position|default('top') %}
 {% set quote_markup %}<blockquote class="hb-testimonial__quote hb-testimonial__quote--{{ position_class }}">{{ quote }}</blockquote>{% endset %}
@@ -19,4 +21,5 @@
       {% if position_class == 'bottom' %}{{ author }}{{ quote_markup }}{% else %}{{ quote_markup }}{{ author }}{% endif %}
     </figure>
   </div>
+</div>
 </div>

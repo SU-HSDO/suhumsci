@@ -1,3 +1,5 @@
+{# The paragraph-item wrapper keeps the existing theme spacing and layout rules, which target Paragraphs markup. #}
+<div class="paragraph-item ptype-hs-clr-bnd">
 <div class="hb-color-band hb-color-band--{{ width|default('limited-width') }} hb-color-band--{{ color|default('default') }}">
   {% if title or text or link_url %}
     {% if title %}<h2 class="hb-color-band--title">{{ title }}</h2>{% endif %}
@@ -6,4 +8,5 @@
   {% else %}
     <hr class="hb-color-band--text" />
   {% endif %}
+</div>
 </div>

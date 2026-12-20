@@ -146,11 +146,11 @@ export function scope(
   testSites: Map<string, string>,
   refName: string,
   testName: string,
-  only?: string,
+  only?: string[],
 ): { sites: string[]; skipped: Skipped[] } {
   const sites: string[] = [];
   const skipped: Skipped[] = [];
-  const candidates = only ? [only] : withScenarios;
+  const candidates = only?.length ? only : withScenarios;
   for (const site of candidates) {
     if (!withScenarios.includes(site)) {
       skipped.push({ site, reason: `no docroot/sites/${site}/vrt.yml` });

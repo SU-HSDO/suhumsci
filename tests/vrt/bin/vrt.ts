@@ -27,8 +27,8 @@ browser in the same run.
 Options:
   --ref=<env>    Reference environment (default: prod)
   --test=<env>   Environment under test (default: local)
-  --site=<site>  Only this site (its docroot/sites/ directory name, e.g. hs_colorful)
-  --page=<path>  Only scenarios with this path (e.g. /default-views/people)
+  --site=<site>  Only this site (its docroot/sites/ directory name, e.g. hs_colorful); repeatable
+  --page=<path>  Only scenarios with this path (e.g. /default-views/people); repeatable
   --list         Print the plan without capturing
   --help         Show this help
 
@@ -128,8 +128,8 @@ async function main(): Promise<void> {
     options: {
       ref: { type: 'string', default: 'prod' },
       test: { type: 'string', default: 'local' },
-      site: { type: 'string' },
-      page: { type: 'string' },
+      site: { type: 'string', multiple: true },
+      page: { type: 'string', multiple: true },
       list: { type: 'boolean', default: false },
       help: { type: 'boolean', default: false },
     },
@@ -195,7 +195,7 @@ async function main(): Promise<void> {
   const allowProdLogin = process.env.VRT_ALLOW_PROD_LOGIN === '1';
   for (const site of inScope) {
     const siteScenarios = [...scenarios.global, ...(scenarios.sites.get(site) ?? [])]
-      .filter((scenario) => !values.page || scenario.path === values.page);
+      .filter((scenario) => !values.page || values.page.includes(scenario.path));
     for (const scenario of siteScenarios) {
       const item = {
         site,

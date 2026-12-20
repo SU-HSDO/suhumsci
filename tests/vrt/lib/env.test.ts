@@ -70,7 +70,7 @@ test('excludes a site without vrt.yml', () => {
   writeFileSync(join(root, 'docroot/sites/hs_colorful/vrt.yml'), '- path: /\n');
   expect(sitesWithScenarios(root)).toEqual(['hs_colorful']);
   const all = new Map([['hs_colorful', 'a'], ['history', 'b']]);
-  expect(scope(['hs_colorful'], all, all, 'prod', 'local', 'history').skipped).toEqual([
+  expect(scope(['hs_colorful'], all, all, 'prod', 'local', ['history']).skipped).toEqual([
     { site: 'history', reason: 'no docroot/sites/history/vrt.yml' },
   ]);
 });

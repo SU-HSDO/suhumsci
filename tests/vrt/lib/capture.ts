@@ -60,6 +60,10 @@ async function freezeMedia(page: Page): Promise<void> {
         else {
           swiper.slideTo?.(0, 0, false);
         }
+        // autoHeight follows the slide's height when it last measured, which
+        // can be before its images and fonts arrived.
+        swiper.update?.();
+        swiper.updateAutoHeight?.(0);
       }
     });
     // Slick, if any page still uses it.
@@ -74,12 +78,14 @@ async function freezeMedia(page: Page): Promise<void> {
   });
 }
 
-/** Loads every lazy image: make them eager, scroll the page through, then wait for each to decode. */
+/**
+ * Loads every lazy image by scrolling the page through, then waits for each
+ * to decode. Images stay lazy: Drupal's lazy images use sizes="auto", which
+ * picks a srcset candidate from the laid-out width; forcing them eager makes
+ * the browser pick by timing, so the two sides can get different files.
+ */
 async function loadImages(page: Page): Promise<void> {
   await page.evaluate(async () => {
-    document.querySelectorAll('img[loading="lazy"], iframe[loading="lazy"]').forEach((element) => {
-      element.setAttribute('loading', 'eager');
-    });
     const step = Math.max(200, window.innerHeight / 2);
     for (let y = 0; y < document.documentElement.scrollHeight; y += step) {
       window.scrollTo(0, y);
@@ -158,17 +164,19 @@ async function runAction(page: Page, action: Record<string, any>): Promise<void>
   const [key] = Object.keys(action);
   const arg = action[key];
   switch (key) {
+    // Actions use the first visible match, and fail in 15 s rather than
+    // using up the whole test's time.
     case 'click':
-      await page.locator(arg).first().click();
+      await page.locator(arg).filter({ visible: true }).first().click({ timeout: 15000 });
       break;
     case 'hover':
-      await page.locator(arg).first().hover();
+      await page.locator(arg).filter({ visible: true }).first().hover({ timeout: 15000 });
       break;
     case 'scrollTo':
-      await page.locator(arg).first().scrollIntoViewIfNeeded();
+      await page.locator(arg).first().scrollIntoViewIfNeeded({ timeout: 15000 });
       break;
     case 'waitFor':
-      await page.locator(arg).first().waitFor();
+      await page.locator(arg).first().waitFor({ timeout: 15000 });
       break;
     case 'press':
       await page.keyboard.press(arg);
@@ -273,6 +281,14 @@ export async function capture(page: Page, url: string, scenario: Scenario): Prom
   }
 
   await networkIdle(page);
+  // Scripts that size elements to their content (slider text heights, card
+  // captions, sticky table headers) measure once on load, sometimes before
+  // fonts and images arrive. A resize event makes them measure again, now
+  // that everything is in.
+  await page.evaluate(() => window.dispatchEvent(new Event('resize')));
+  await settle(page);
+  // Again, now that resize handlers have run: some re-measure sliders.
+  await freezeMedia(page);
   await settle(page);
   checkRequests();
 

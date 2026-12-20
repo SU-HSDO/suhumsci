@@ -7,7 +7,7 @@ The visual regression test (VRT) suite screenshots the same pages in two environ
 - **Two environments, one run.** Every run compares a reference environment with a test environment. The same browser captures both sides in the same run, so differences between machines cancel out. No baseline screenshots are committed.
 - **Literal paths.** Scenarios name exact paths. Pages that exist on every site are in `tests/vrt/global.yml`; each site's own pages are in its `vrt.yml`.
 - **Sites in scope.** A site is tested when it has a `vrt.yml` and exists in both environments. A site missing from either side is reported as skipped, never failed.
-- **A determinism layer.** Before each screenshot, `tests/vrt/lib/capture.ts` turns off animations and transitions, loads every lazy image (retrying images that fail to load), stops carousels and videos on their first frame, waits for fonts, hides the back-to-top button, and waits until the page stops changing. It hides no page content: a difference in content shows up as a diff.
+- **A determinism layer.** Before each screenshot, `tests/vrt/lib/capture.ts` turns off animations and transitions, loads every lazy image (retrying images that fail to load), stops carousels and videos on their first frame, waits for fonts, hides the back-to-top button, has scripts that size elements to their content measure again once everything has loaded, and waits until the page stops changing. It hides no page content: a difference in content shows up as a diff.
 - **Strict comparison.** Any differing pixel fails, with a per-pixel tolerance low enough to catch a small text colour change. Noise is fixed at its cause or in the scenario, never by loosening the comparison. See [Fix a Failing Scenario](#fix-a-failing-scenario).
 - **A page that didn't load is retaken.** When the server refuses requests the page needs (Tugboat rate-limits previews), the capture is retaken after a pause rather than compared.
 
@@ -44,7 +44,7 @@ The visual regression test (VRT) suite screenshots the same pages in two environ
 ## Run the Suite
 
 ```bash
-npm run vrt -- [--ref=<ENV>] [--test=<ENV>] [--site=<SITENAME>] [--page=<PATH>]
+npm run vrt -- [--ref=<ENV>] [--test=<ENV>] [--site=<SITENAME>]... [--page=<PATH>]...
 
 # Examples:
 npm run vrt -- --site=hs_colorful

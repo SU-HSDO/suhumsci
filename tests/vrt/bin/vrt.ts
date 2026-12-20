@@ -7,7 +7,7 @@
  * check local sites answer, and log in for auth: admin scenarios.
  */
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { request } from '@playwright/test';
@@ -236,7 +236,8 @@ async function main(): Promise<void> {
   };
   const outDir = join(VRT_ROOT, 'output');
   mkdirSync(outDir, { recursive: true });
-  const planFile = join(outDir, 'plan.json');
+  // One plan per run, so starting another run can't change this one's tests.
+  const planFile = join(outDir, `plan-${process.pid}.json`);
   writeFileSync(planFile, JSON.stringify(plan, null, 2));
 
   console.log(`vrt: ${ref.name} (reference) vs ${test.name} (test)`);
@@ -268,6 +269,7 @@ async function main(): Promise<void> {
       VRT_WORKERS: process.env.VRT_WORKERS || (ref.kind === 'tugboat' || test.kind === 'tugboat' ? '2' : '4'),
     },
   });
+  rmSync(planFile, { force: true });
   process.exit(result.status ?? 1);
 }
 

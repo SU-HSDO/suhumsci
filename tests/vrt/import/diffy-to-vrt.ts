@@ -106,7 +106,9 @@ async function main(): Promise<void> {
     if (add.length === 0 || dryRun) {
       continue;
     }
-    const header = existing ? '' : `# Pages tested on this site. See docs/VisualRegressionTesting.md.\n# Imported from Diffy project "${project.name}".\n`;
+    const header = existing
+      ? `\n# Pages from Diffy project "${project.name}".\n`
+      : `# Pages tested on this site. See docs/VisualRegressionTesting.md.\n# Imported from Diffy project "${project.name}".\n`;
     const yamlPath = (path: string) => (/[:#?&*!|>'"%@`{}[\],\s]/.test(path) ? JSON.stringify(path) : path);
     writeFileSync(file, `${existing}${header}${add.map((path) => `- path: ${yamlPath(path)}\n`).join('')}`);
   }

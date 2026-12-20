@@ -253,6 +253,7 @@ async function main(): Promise<void> {
     for (const item of items) {
       console.log(`  ${item.site} ${scenarioName(item.scenario)} @${item.viewport}`);
     }
+    rmSync(planFile, { force: true });
     return;
   }
   if (items.length === 0) {

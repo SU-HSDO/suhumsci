@@ -1,0 +1,287 @@
+/**
+ * The capture sequence, identical for the reference and the test side:
+ *
+ * navigate -> determinism layer -> waitFor -> actions -> hide/mask/remove
+ * -> custom script -> settle -> screenshot
+ *
+ * The determinism layer only makes rendering repeatable (animations, lazy
+ * images, carousels, fonts). It hides nothing that is page content: a
+ * difference in content is a bug or a content-parity problem and should show
+ * up as a diff. Per-page hide/mask/remove, each with a reason, live in the
+ * scenario files.
+ */
+import { pathToFileURL } from 'node:url';
+import { join } from 'node:path';
+import type { Page } from '@playwright/test';
+import type { Scenario } from './schema.ts';
+import { VRT_ROOT } from './env.ts';
+
+/**
+ * CSS applied to every page. Each rule names the noise it removes; see the
+ * determinism findings in docs/VisualRegressionTesting.md.
+ */
+const DETERMINISM_CSS = `
+  *, *::before, *::after {
+    animation-duration: 0s !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+    transition: none !important;
+    caret-color: transparent !important;
+    scroll-behavior: auto !important;
+  }
+  /* Shown or hidden 100 ms after a scroll, so it appears on one side only. */
+  .hs-back-to-top { visibility: hidden !important; }
+`;
+
+/**
+ * Runs before any page script. A seeded Math.random makes client-side random
+ * choices match on both sides. The clock is deliberately left alone: a date
+ * that differs between environments is content.
+ */
+export function initScript(): void {
+  let seed = 1;
+  Math.random = () => {
+    seed = (seed * 16807) % 2147483647;
+    return (seed - 1) / 2147483646;
+  };
+}
+
+async function freezeMedia(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    // Swiper: stop autoplay and show the first slide.
+    document.querySelectorAll<HTMLElement & { swiper?: any }>('.swiper, .swiper-container').forEach((element) => {
+      const swiper = element.swiper;
+      if (swiper) {
+        swiper.autoplay?.stop?.();
+        swiper.params.speed = 0;
+        if (swiper.params.loop) {
+          swiper.slideToLoop?.(0, 0, false);
+        }
+        else {
+          swiper.slideTo?.(0, 0, false);
+        }
+      }
+    });
+    // Slick, if any page still uses it.
+    const jq = (window as any).jQuery;
+    if (jq?.fn?.slick) {
+      jq('.slick-initialized').slick('slickPause').slick('slickGoTo', 0, true);
+    }
+    document.querySelectorAll('video').forEach((video) => {
+      video.pause();
+      video.currentTime = 0;
+    });
+  });
+}
+
+/** Loads every lazy image: make them eager, scroll the page through, then wait for each to decode. */
+async function loadImages(page: Page): Promise<void> {
+  await page.evaluate(async () => {
+    document.querySelectorAll('img[loading="lazy"], iframe[loading="lazy"]').forEach((element) => {
+      element.setAttribute('loading', 'eager');
+    });
+    const step = Math.max(200, window.innerHeight / 2);
+    for (let y = 0; y < document.documentElement.scrollHeight; y += step) {
+      window.scrollTo(0, y);
+      await new Promise((done) => requestAnimationFrame(() => setTimeout(done, 50)));
+    }
+    window.scrollTo(0, 0);
+    const loaded = (image: HTMLImageElement) => {
+      if (image.complete) {
+        return image.decode().catch(() => undefined);
+      }
+      return new Promise((done) => {
+        image.addEventListener('load', done, { once: true });
+        image.addEventListener('error', done, { once: true });
+        setTimeout(done, 10000);
+      });
+    };
+    await Promise.all([...document.images].map(loaded));
+    // Stage File Proxy fetches each file from production on first request,
+    // and a first request sometimes fails. Retry broken images a few times,
+    // so a missing image means the file is really missing.
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const broken = [...document.images].filter((image) => image.complete && image.naturalWidth === 0 && (image.currentSrc || image.src));
+      if (broken.length === 0) {
+        break;
+      }
+      await new Promise((done) => setTimeout(done, 1000 * (attempt + 1)));
+      await Promise.all(broken.map((image) => {
+        const fresh = image.cloneNode(true) as HTMLImageElement;
+        image.replaceWith(fresh);
+        return loaded(fresh);
+      }));
+    }
+  });
+}
+
+/**
+ * Waits until the page stops changing: no DOM mutations (scripts still
+ * attaching, such as Drupal behaviors and the admin toolbar) and the page
+ * height and the sizes of elements scripts resize (sliders, equal-height
+ * grids) unchanged, for half a second in a row. A fixed delay would be too
+ * short on a slow run and wasted on a fast one.
+ */
+async function settle(page: Page): Promise<void> {
+  await page.evaluate(async () => {
+    let mutations = 0;
+    const observer = new MutationObserver((records) => {
+      mutations += records.length;
+    });
+    observer.observe(document.documentElement, { subtree: true, childList: true, attributes: true, characterData: true });
+    const signature = () => {
+      const parts = [document.documentElement.scrollHeight, document.documentElement.scrollWidth];
+      document.querySelectorAll<HTMLElement>('[style*="height"], .swiper, img').forEach((element) => {
+        parts.push(element.offsetHeight, element.offsetWidth);
+      });
+      return parts.join(',');
+    };
+    let last = '';
+    let stable = 0;
+    const deadline = Date.now() + 10000;
+    while (stable < 5 && Date.now() < deadline) {
+      mutations = 0;
+      await new Promise((done) => setTimeout(done, 100));
+      const current = signature();
+      stable = current === last && mutations === 0 ? stable + 1 : 0;
+      last = current;
+    }
+    observer.disconnect();
+  });
+}
+
+async function networkIdle(page: Page): Promise<void> {
+  await page.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => undefined);
+}
+
+async function runAction(page: Page, action: Record<string, any>): Promise<void> {
+  const [key] = Object.keys(action);
+  const arg = action[key];
+  switch (key) {
+    case 'click':
+      await page.locator(arg).first().click();
+      break;
+    case 'hover':
+      await page.locator(arg).first().hover();
+      break;
+    case 'scrollTo':
+      await page.locator(arg).first().scrollIntoViewIfNeeded();
+      break;
+    case 'waitFor':
+      await page.locator(arg).first().waitFor();
+      break;
+    case 'press':
+      await page.keyboard.press(arg);
+      break;
+    case 'delay':
+      await page.waitForTimeout(arg);
+      break;
+    case 'swapClass':
+      await page.locator(arg.selector).evaluateAll((elements, swap) => {
+        elements.forEach((element) => {
+          element.classList.remove(swap.remove);
+          element.classList.add(swap.add);
+        });
+      }, arg);
+      break;
+  }
+}
+
+/** Retries a step when a client-side redirect or reload replaces the page under it. */
+async function afterNavigations<T>(page: Page, step: () => Promise<T>): Promise<T> {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await step();
+    }
+    catch (error) {
+      if (attempt >= 3 || !/Execution context was destroyed|navigation/i.test((error as Error).message)) {
+        throw error;
+      }
+      await page.waitForLoadState('load');
+    }
+  }
+}
+
+/**
+ * A capture whose page didn't load properly. The screenshot would show a
+ * broken page rather than the page, so the caller retakes it.
+ */
+export class IncompleteCapture extends Error {}
+
+/**
+ * Throws IncompleteCapture when the server refused or failed requests the
+ * page needs: Tugboat rate-limits previews (429) under parallel load, and a
+ * page captured without its CSS or JavaScript isn't a screenshot of the page.
+ */
+function watchRequests(page: Page, url: string): () => void {
+  const host = new URL(url).hostname;
+  const failures: string[] = [];
+  page.on('response', (response) => {
+    const status = response.status();
+    if ((status === 429 || status >= 500) && new URL(response.url()).hostname === host && response.request().resourceType() !== 'document') {
+      failures.push(`${status} ${response.url()}`);
+    }
+  });
+  page.on('requestfailed', (request) => {
+    const error = request.failure()?.errorText ?? '';
+    if (new URL(request.url()).hostname === host && !/ERR_ABORTED/.test(error) && ['stylesheet', 'script', 'font'].includes(request.resourceType())) {
+      failures.push(`${error} ${request.url()}`);
+    }
+  });
+  return () => {
+    if (failures.length) {
+      throw new IncompleteCapture(`${failures.length} request(s) failed while loading ${url}, e.g. ${failures[0]}`);
+    }
+  };
+}
+
+export async function capture(page: Page, url: string, scenario: Scenario): Promise<{ png: Buffer; status: number }> {
+  const checkRequests = watchRequests(page, url);
+  const response = await page.goto(url, { waitUntil: 'load', timeout: 60000 });
+  if (response?.status() === 429) {
+    throw new IncompleteCapture(`${url} answered 429 Too Many Requests`);
+  }
+  const status = response?.status() ?? 0;
+
+  await networkIdle(page);
+  await afterNavigations(page, () => page.addStyleTag({ content: DETERMINISM_CSS }));
+  await page.evaluate(() => document.fonts.ready);
+  await loadImages(page);
+  await freezeMedia(page);
+
+  if (scenario.waitFor) {
+    await page.locator(scenario.waitFor).first().waitFor({ timeout: 15000 });
+  }
+  for (const action of scenario.actions ?? []) {
+    await runAction(page, action);
+  }
+
+  const css: string[] = [];
+  for (const { selector } of scenario.hide ?? []) {
+    css.push(`${selector} { visibility: hidden !important; }`);
+  }
+  for (const { selector } of scenario.remove ?? []) {
+    css.push(`${selector} { display: none !important; }`);
+  }
+  if (css.length) {
+    await page.addStyleTag({ content: css.join('\n') });
+  }
+
+  if (scenario.script) {
+    const module = await import(pathToFileURL(join(VRT_ROOT, 'scripts', scenario.script)).href);
+    await module.default(page, scenario);
+  }
+
+  await networkIdle(page);
+  await settle(page);
+  checkRequests();
+
+  const png = await page.screenshot({
+    fullPage: true,
+    animations: 'disabled',
+    caret: 'hide',
+    mask: (scenario.mask ?? []).map(({ selector }) => page.locator(selector)),
+    maskColor: '#ff00ff',
+  });
+  return { png, status };
+}

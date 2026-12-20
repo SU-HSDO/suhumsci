@@ -37,6 +37,8 @@ The module is not part of any config split used by Tugboat, so `docroot/sites/se
 
 After a pull request preview builds, Tugboat screenshots the pages listed under the `urls` key in `.tugboat/config.yml` and compares them pixel by pixel against the same pages on the base preview. URLs are grouped by site alias. To cover a new page, add its relative path under the appropriate alias. See [Configure Visual Diffs](https://docs.tugboatqa.com/visual-diffs/configure-visual-diffs/) in the Tugboat documentation.
 
+The VRT pull request check also compares the base preview with each pull request preview, using the scenarios in `tests/vrt/` and each site's `vrt.yml`. See [Visual Regression Testing](VisualRegressionTesting.md).
+
 ## Refresh or Build From Scratch
 
 A preview's Actions menu in the Tugboat dashboard offers two options. On a pull request preview, **Rebuild** runs only `build`. **Refresh** runs `update` and `build`, which syncs fresh production databases and takes significantly longer. Refresh a pull request preview when it needs fresh production data or when the pull request changes the `update` stage in `.tugboat/config.yml`.

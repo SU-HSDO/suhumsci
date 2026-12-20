@@ -1,6 +1,6 @@
 # Testing
 
-This project uses two test suites: PHPUnit for unit and kernel tests, and Codeception for acceptance and functional tests. Both suites run on every pull request in GitHub Actions and must pass before the pull request can be merged.
+This project uses two test suites: PHPUnit for unit and kernel tests, and Codeception for acceptance and functional tests. Both suites run on every pull request in GitHub Actions and must pass before the pull request can be merged. Visual regression tests are separate; see [Visual Regression Testing](VisualRegressionTesting.md).
 
 ## PHPUnit
 

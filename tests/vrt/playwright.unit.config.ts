@@ -4,5 +4,6 @@ import { defineConfig } from '@playwright/test';
 export default defineConfig({
   testDir: '.',
   testMatch: ['lib/**/*.test.ts', 'gate/**/*.test.ts'],
+  outputDir: './output/unit-results',
   reporter: 'list',
 });

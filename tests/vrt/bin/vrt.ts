@@ -241,8 +241,12 @@ async function main(): Promise<void> {
 
   console.log(`vrt: ${ref.name} (reference) vs ${test.name} (test)`);
   console.log(`vrt: ${inScope.length} site(s), ${items.length} capture(s)${inScope.length ? `: ${inScope.join(', ')}` : ''}`);
+  const byReason = new Map<string, string[]>();
   for (const { site, reason } of skipped) {
-    console.log(`vrt: skipped ${site}: ${reason}`);
+    byReason.set(reason, [...(byReason.get(reason) ?? []), site]);
+  }
+  for (const [reason, skippedSites] of byReason) {
+    console.log(`vrt: skipped ${[...new Set(skippedSites)].join(', ')}: ${reason}`);
   }
   if (values.list) {
     for (const item of items) {

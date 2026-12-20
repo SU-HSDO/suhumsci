@@ -34,6 +34,9 @@ jobs:
       - name: Install
         working-directory: tests/vrt
         run: npm ci
+      - name: Check the suite's own code
+        working-directory: tests/vrt
+        run: npm run typecheck && npm run test:unit
       - name: Pick the Playwright image matching package-lock.json
         working-directory: tests/vrt
         run: echo "VRT_IMAGE=mcr.microsoft.com/playwright:v$(node -p "require('./package-lock.json').packages['node_modules/@playwright/test'].version")-noble" >> "$GITHUB_ENV"

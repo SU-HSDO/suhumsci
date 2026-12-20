@@ -1,0 +1,234 @@
+# Visual Regression Testing
+
+The visual regression test (VRT) suite screenshots the same pages in two environments and fails on any visible difference. One suite runs everywhere: on your machine, on Tugboat pull request previews, and against dev, staging and production. Its code lives in `tests/vrt/`, and each site's pages live in `docroot/sites/<SITENAME>/vrt.yml`.
+
+## How It Works
+
+- **Two environments, one run.** Every run compares a reference environment with a test environment. The same browser captures both sides in the same run, so differences between machines cancel out. No baseline screenshots are committed.
+- **Literal paths.** Scenarios name exact paths. Pages that exist on every site are in `tests/vrt/global.yml`; each site's own pages are in its `vrt.yml`.
+- **Sites in scope.** A site is tested when it has a `vrt.yml` and exists in both environments. A site missing from either side is reported as skipped, never failed.
+- **A determinism layer.** Before each screenshot, `tests/vrt/lib/capture.ts` turns off animations and transitions, loads every lazy image (retrying images that fail to load), stops carousels and videos on their first frame, waits for fonts, hides the back-to-top button, and waits until the page stops changing. It hides no page content: a difference in content shows up as a diff.
+- **Strict comparison.** Any differing pixel fails, with a per-pixel tolerance low enough to catch a small text colour change. Noise is fixed at its cause or in the scenario, never by loosening the comparison. See [Fix a Failing Scenario](#fix-a-failing-scenario).
+- **A page that didn't load is retaken.** When the server refuses requests the page needs (Tugboat rate-limits previews), the capture is retaken after a pause rather than compared.
+
+## Set Up
+
+1. Install the suite and its browser, once:
+
+    ```bash
+    npm ci --prefix tests/vrt
+    npx --prefix tests/vrt playwright install chromium
+    ```
+
+1. Create `tests/vrt/.env` for the credentials your runs need. It is listed in `tests/vrt/.gitignore`; confirm it stays untracked.
+
+    ```bash
+    # HTTP authentication for dev and staging (the Shield username and password).
+    VRT_HTTP_USER=<USERNAME>
+    VRT_HTTP_PASSWORD=<PASSWORD>
+    # For Tugboat environments.
+    TUGBOAT_API_TOKEN=<TOKEN>
+    ```
+
+    The Shield credentials are stored in the `hs_shield_key` key on dev and staging. Read them with:
+
+    ```bash
+    ddev drush @<SITENAME>.stage key:value-get hs_shield_key
+
+    # Example:
+    ddev drush @hs_colorful.stage key:value-get hs_shield_key
+    ```
+
+    Create a Tugboat access token in the Tugboat dashboard, under your user menu, **Access Tokens**.
+
+## Run the Suite
+
+```bash
+npm run vrt -- [--ref=<ENV>] [--test=<ENV>] [--site=<SITENAME>] [--page=<PATH>]
+
+# Examples:
+npm run vrt -- --site=hs_colorful
+npm run vrt -- --ref=stage --test=local --site=history --page=/people
+npm run vrt -- --ref=tugboat:base --test=tugboat:pr-1234
+```
+
+With DDEV, `ddev vrt` runs the same command. `--ref` defaults to `prod` and `--test` to `local`. `npm run vrt -- --help` lists every option, and `--list` prints the plan without capturing.
+
+| Environment | Meaning |
+|---|---|
+| `local` | Your machine |
+| `dev`, `stage`, `prod` | Acquia environments, from each site's drush alias in `drush/sites/` |
+| `tugboat:base` | The Tugboat base preview |
+| `tugboat:pr-<NUMBER>` | The Tugboat preview for a pull request |
+| `tugboat:<PREVIEW_ID>` | A Tugboat preview by ID |
+
+The run exits non-zero when any page differs. The Playwright report opens when a local run fails, and `tests/vrt/output/vrt-summary.html` shows a crop around each difference and a thumbnail of the whole page.
+
+### Local Sites
+
+Local URLs follow the DDEV rule in the [DDEV instructions](../.ddev/DDEV-README.md#local-sites). For a bare-metal install, set `VRT_LOCAL_URL` to your URL pattern, where `{site}` is the site directory with double underscores replaced by dots and single underscores by dashes:
+
+```bash
+VRT_LOCAL_URL=http://{site}.suhumsci.loc
+```
+
+A local site that isn't installed or doesn't answer is skipped, with the URL tried and the sync command. Logged-in scenarios use `ddev drush` with DDEV and `vendor/bin/drush` otherwise; set `VRT_DRUSH` to change it.
+
+### Logged-in Scenarios
+
+A scenario with `auth: admin` runs logged in as user 1. The suite runs `drush uli` for each site and environment once per run, follows the one-time link, and reuses the session. A `uli` link logs in even where SAML hides the login form. Logged-in scenarios are skipped on production unless you set `VRT_ALLOW_PROD_LOGIN=1`.
+
+## Write Scenarios
+
+A scenario file is a list. Each entry needs a `path`:
+
+```yaml
+# docroot/sites/hs_colorful/vrt.yml
+- path: /default-views/people
+- path: /
+  label: mobile menu open
+  viewports: [medium]
+  actions:
+    - click: .hb-main-nav__toggle
+- path: /mixed-pages/mixed-page-raised-cards
+  actions:
+    - scrollTo: .hb-gallery
+  mask:
+    - selector: .twitter-embed
+      reason: Third-party embed renders differently in each environment
+```
+
+| Key | Purpose |
+|---|---|
+| `path` | Required. The page path, starting with `/` |
+| `label` | Tells apart two scenarios with the same path |
+| `auth` | `admin` to capture logged in |
+| `viewports` | `all`, or a list of `small` (576px), `medium` (768px), `large` (1200px), `xlarge` (1920px). The default is `small` and `large` |
+| `waitFor` | A CSS selector to wait for before the actions |
+| `actions` | Steps in order: `click`, `hover`, `scrollTo`, `waitFor`, `press` (a key), `delay` (milliseconds), `swapClass` (`selector`, `remove`, `add`) |
+| `hide` | Elements to make invisible, keeping their space. Each needs a `reason` |
+| `mask` | Elements to cover with a solid box. Each needs a `reason` |
+| `remove` | Elements to remove from the layout. Each needs a `reason` |
+| `script` | A JavaScript module under `tests/vrt/scripts/` that exports `async (page, scenario) => {}`. Keep scripts here, not in `docroot/`, where JavaScript files are public |
+
+The capture order is: load the page, apply the determinism layer, `waitFor`, `actions`, `hide`/`mask`/`remove`, `script`, wait for the page to settle, screenshot. Both sides run the same steps.
+
+Every run checks every scenario file before capturing and lists each error with its file and line. `vrt.yml` files are not web-accessible: `docroot/.htaccess` denies `*.yml`.
+
+## Pull Request Check
+
+Pull requests into the development branch get a required check named **VRT**, run by `.github/workflows/vrt.yml`. Labels decide what it does:
+
+| Label | The check |
+|---|---|
+| None | Fails: add `vrt:run`, `vrt:rebuild-and-run` or `vrt:skip` |
+| `vrt:skip` | Passes as skipped. Use it for pull requests with no front-end impact, and say why in the pull request |
+| `vrt:run` | Waits for the Tugboat preview of the head commit, compares the base preview with it, and passes or fails |
+| `vrt:rebuild-and-run` | Rebuilds the pull request preview from the base preview first, then runs. Use it when diffs look like content drift |
+| `vrt:approved` | Passes as approved by whoever added it. Add it after reviewing the diffs when every one is intended |
+
+After a run, one comment on the pull request lists each failed page and links the run, whose artifacts include `vrt-summary.html` and the full Playwright report. The comment also names the development branch commit the base preview was built from, and lists pull requests merged since.
+
+A pass carries over to later commits: a new push doesn't re-run a passed check. Add the run label again to re-run it.
+
+> **Important:** The base preview refreshes weekly, and a pull request preview merges the latest development branch when it builds. Changes merged since the base preview's last refresh can show up as diffs on unrelated pull requests. The comment lists those pull requests. `vrt:rebuild-and-run` fixes content drift, but not this.
+
+> **Warning:** The check runs `tests/vrt/` and the scenario scripts from the pull request's own branch, with the repository's Tugboat token and HTTP credentials available. Whoever adds `vrt:run` or `vrt:rebuild-and-run` is trusting that pull request's changes to `tests/vrt/`. Review those changes first.
+
+The check needs the repository secrets `TUGBOAT_API_TOKEN`, `VRT_HTTP_USER` and `VRT_HTTP_PASSWORD`, and runs in the Playwright Docker image whose version matches `tests/vrt/package-lock.json`.
+
+## Fix a Failing Scenario
+
+Look at the crop in `vrt-summary.html` first. Then match the symptom:
+
+### Intended Change
+
+The diff is exactly what the pull request meant to change. Add `vrt:approved`.
+
+### Content Drift
+
+Different news items, events, people or text on the two sides, often with a height change. On a pull request, the base preview's content changed after the preview was built: add `vrt:rebuild-and-run`. If the page shows content that changes on its own (an upcoming events list, a random highlight), mask it:
+
+```yaml
+- path: /events
+  mask:
+    - selector: .views-element-container .hb-card
+      reason: Upcoming events change daily
+```
+
+### Stale Local Database
+
+Most diffs on a local run are height changes. Your local copy of the site is older than the reference. Sync it and run again:
+
+```bash
+ddev drush drupal:sync --site=<SITENAME>
+```
+
+### Animation or Carousel
+
+An element caught mid-movement, or a slider on a different slide. The determinism layer stops CSS animations and Swiper sliders. For anything else, wait for its final state or show its first state with an action:
+
+```yaml
+- path: /about
+  actions:
+    - waitFor: .my-widget.is-ready
+```
+
+### Lazy Image or Late Script
+
+An image blank on one side, or a block laid out differently because a script hadn't finished. The determinism layer loads lazy images and waits for the page to settle. If a page still needs more time, wait for the element that finishes last:
+
+```yaml
+- path: /gallery
+  waitFor: .hb-gallery img
+```
+
+### Embed
+
+A video, map or social post renders differently in each environment. Mask it:
+
+```yaml
+- path: /contact
+  mask:
+    - selector: iframe[src*="google.com/maps"]
+      reason: Map tiles differ between requests
+```
+
+### Date or Time
+
+A date that differs between environments is real: either a bug or a content difference. Don't hide it unless the page shows the current date or time:
+
+```yaml
+- path: /
+  hide:
+    - selector: .current-date
+      reason: Shows today's date
+```
+
+### Missing Page
+
+The check reports a different HTTP status on each side, or one side is an error page. The page doesn't exist in one environment: fix the content, or remove the path from the scenario file.
+
+### Rate Limiting or Failed Loads
+
+The test errors with "request(s) failed while loading". The server refused requests the page needed, three times. Run fewer tests at once with `VRT_WORKERS=1`, or wait and run again.
+
+## Adoption Report
+
+At the monthly retro, run:
+
+```bash
+tests/vrt/bin/label-report.sh <DAYS> <BRANCH>
+
+# Example:
+tests/vrt/bin/label-report.sh 30 12.x
+```
+
+It counts merged pull requests by VRT label and the minutes from each run to its approval. Warning signs: skips outnumbering runs, or approvals within a minute of a run.
+
+## Maintain the Suite
+
+- Run the suite's own tests with `npm run test:unit --prefix tests/vrt` and its type check with `npm run typecheck --prefix tests/vrt`. The pull request check runs both first.
+- Upgrade Playwright with `npm install --prefix tests/vrt --save-exact @playwright/test@<VERSION>`. The pull request check picks the Docker image matching `package-lock.json`, so the two can't drift.
+- `tests/vrt/import/diffy-to-vrt.ts` imported Diffy's scheduled projects into the `vrt.yml` files once. Run it again with `DIFFY_API_KEY` set to add pages added in Diffy since; it only adds paths that aren't there yet.
+- Tugboat's own visual diffs (the `urls:` block in `.tugboat/config.yml`) and Diffy still run alongside this suite.

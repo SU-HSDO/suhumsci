@@ -198,8 +198,15 @@ export function loadScenarios(sites: string[], root = REPO_ROOT): ScenarioSet {
   };
   const global = read(join(root, 'tests/vrt/global.yml'));
   const bySite = new Map<string, Scenario[]>();
+  const globalNames = new Set(global.map(scenarioName));
   for (const site of sites) {
-    bySite.set(site, read(join(root, 'docroot/sites', site, 'vrt.yml')));
+    const scenarios = read(join(root, 'docroot/sites', site, 'vrt.yml'));
+    for (const scenario of scenarios) {
+      if (globalNames.has(scenarioName(scenario))) {
+        errors.push(`${scenario.source}: ${scenarioName(scenario)} is already in tests/vrt/global.yml; remove it here or add a "label"`);
+      }
+    }
+    bySite.set(site, scenarios);
   }
   if (errors.length) {
     throw new ScenarioError(errors);

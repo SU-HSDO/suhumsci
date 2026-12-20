@@ -135,6 +135,10 @@ npm test                # Run Sass tests
 
 The build auto-detects DDEV vs Lando vs bare metal. To force one, set `HSDP_COMPILE_ENVIRONMENT=ddev`, `HSDP_COMPILE_ENVIRONMENT=lando`, or `HSDP_COMPILE_ENVIRONMENT=baremetal`.
 
+## Visual Regression Tests
+
+Check front-end changes with the VRT suite before opening a pull request, for example `npm run vrt -- --site=hs_colorful`. When a change needs a page the suite doesn't cover, add the page to the site's `vrt.yml`. See [Visual Regression Testing](VisualRegressionTesting.md).
+
 ## Accessibility
 
 - Use `visually-hidden` for screen-reader-only content. Never `display: none` or DOM removal to hide semantics.
@@ -144,3 +148,4 @@ The build auto-detects DDEV vs Lando vs bare metal. To force one, set `HSDP_COMP
 
 - [Coding Standards](CodingStandards.md)
 - [Testing](Testing.md)
+- [Visual Regression Testing](VisualRegressionTesting.md)

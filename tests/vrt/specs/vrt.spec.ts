@@ -75,7 +75,9 @@ for (const item of plan.items) {
       await testInfo.attach('test', { body: tested.png, contentType: 'image/png' });
       await testInfo.attach('diff', { body: encodePng(result.diff), contentType: 'image/png' });
       const images = summaryImages(result);
-      await testInfo.attach('vrt-crop', { body: images.crop, contentType: 'image/jpeg' });
+      for (const side of ['ref', 'test', 'diff'] as const) {
+        await testInfo.attach(`vrt-crop-${side}`, { body: images[side], contentType: 'image/jpeg' });
+      }
       await testInfo.attach('vrt-thumbnail', { body: images.thumbnail, contentType: 'image/jpeg' });
       const [width, height] = result.refSize;
       await testInfo.attach('vrt-result', {

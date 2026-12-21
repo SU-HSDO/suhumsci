@@ -237,11 +237,12 @@ export const THUMB_MAX_WIDTH = 400;
 export const THUMB_MAX_HEIGHT = 2400;
 
 /**
- * Builds the two summary images for a failure: a full-resolution crop around
- * the diff (ref, test and diff side by side, at most CROP_MAX_HEIGHT tall) and
- * a full-page thumbnail of the test side with the change outlined.
+ * Builds the summary images for a failure: full-resolution crops of the same
+ * area around the diff from the reference, the test side and the diff (at most
+ * CROP_MAX_HEIGHT tall), and a full-page thumbnail of the test side with the
+ * change outlined.
  */
-export function summaryImages(result: Comparison): { crop: Buffer; thumbnail: Buffer } {
+export function summaryImages(result: Comparison): { ref: Buffer; test: Buffer; diff: Buffer; thumbnail: Buffer } {
   const { ref, test, diff } = result;
   const box = result.box ?? { x: 0, y: 0, width: ref.width, height: ref.height };
   const margin = 100;
@@ -253,7 +254,6 @@ export function summaryImages(result: Comparison): { crop: Buffer; thumbnail: Bu
     width: Math.min(ref.width, box.x + box.width + margin) - x,
     height: Math.min(CROP_MAX_HEIGHT, Math.min(ref.height, box.y + box.height + margin) - y),
   };
-  const cropImage = sideBySide([crop(ref, area), crop(test, area), crop(diff, area)]);
 
   const ratio = Math.min(THUMB_MAX_WIDTH / test.width, THUMB_MAX_HEIGHT / test.height, 1);
   const thumb = scale(test, Math.max(1, Math.round(test.width * ratio)), Math.max(1, Math.round(test.height * ratio)));
@@ -263,5 +263,10 @@ export function summaryImages(result: Comparison): { crop: Buffer; thumbnail: Bu
     width: Math.max(1, Math.round(box.width * ratio)),
     height: Math.max(1, Math.round(box.height * ratio)),
   }, 2);
-  return { crop: encodeJpeg(cropImage), thumbnail: encodeJpeg(thumb) };
+  return {
+    ref: encodeJpeg(crop(ref, area)),
+    test: encodeJpeg(crop(test, area)),
+    diff: encodeJpeg(crop(diff, area)),
+    thumbnail: encodeJpeg(thumb),
+  };
 }

@@ -26,7 +26,7 @@ interface Failure {
   refStatus?: number;
   testStatus?: number;
   error?: string;
-  crop?: string;
+  crops?: { ref?: string; test?: string; diff?: string };
   thumbnail?: string;
 }
 
@@ -58,7 +58,11 @@ export default class SummaryReporter implements Reporter {
       failure.error = (result.error?.message ?? result.status).split('\n')[0];
     }
     if (this.failures.length < MAX_FAILURES) {
-      failure.crop = attachment(result, 'vrt-crop')?.toString('base64');
+      failure.crops = {
+        ref: attachment(result, 'vrt-crop-ref')?.toString('base64'),
+        test: attachment(result, 'vrt-crop-test')?.toString('base64'),
+        diff: attachment(result, 'vrt-crop-diff')?.toString('base64'),
+      };
       failure.thumbnail = attachment(result, 'vrt-thumbnail')?.toString('base64');
     }
     this.failures.push(failure);
@@ -80,7 +84,7 @@ export default class SummaryReporter implements Reporter {
       failed: this.failures.length,
       skipped: plan.skipped,
       syncHint,
-      failures: this.failures.map(({ crop, thumbnail, ...rest }) => rest),
+      failures: this.failures.map(({ crops, thumbnail, ...rest }) => rest),
     };
     writeFileSync(join(OUT, 'results.json'), JSON.stringify(results, null, 2));
 
@@ -94,12 +98,18 @@ export default class SummaryReporter implements Reporter {
         f.sizeChanged ? `size changed: ${f.refSize?.join('x')} vs ${f.testSize?.join('x')}` : '',
         f.refStatus !== f.testStatus ? `HTTP status: ${f.refStatus} vs ${f.testStatus}` : '',
       ].filter(Boolean).join(' · ');
-      const images = index < MAX_FAILURES && f.crop
-        ? `<div class="images"><figure><img src="data:image/jpeg;base64,${f.crop}" alt="Reference, test and diff around the change"><figcaption>${escape(plan.ref.env)} | ${escape(plan.test.env)} | diff</figcaption></figure>`
-          + `<figure><img class="thumb" src="data:image/jpeg;base64,${f.thumbnail}" alt="Whole page with the change outlined"><figcaption>Whole page (${escape(plan.test.env)})</figcaption></figure></div>`
+      const panel = (label: string, data: string | undefined, alt: string, extra = '') => (data
+        ? `<figure class="panel ${extra}"><figcaption>${label}</figcaption><img src="data:image/jpeg;base64,${data}" alt="${alt}"></figure>`
+        : '');
+      const images = index < MAX_FAILURES && f.crops?.ref
+        ? `<div class="images"><div class="crops">`
+          + panel(`Reference: ${escape(plan.ref.env)}`, f.crops.ref, 'Reference, around the change')
+          + panel(`Test: ${escape(plan.test.env)}`, f.crops.test, 'Test side, around the change')
+          + panel('Difference (red: changed pixels)', f.crops.diff, 'Changed pixels in red', 'diff')
+          + `</div>${panel(`Whole page: ${escape(plan.test.env)}`, f.thumbnail, 'Whole page with the change outlined', 'thumb')}</div>`
         : '';
       return `<section id="f${index}"><h2>${heading}</h2><p>${facts}</p>`
-        + `<p><a href="${escape(f.refUrl ?? '')}">${escape(plan.ref.env)}</a> · <a href="${escape(f.testUrl ?? '')}">${escape(plan.test.env)}</a></p>${images}</section>`;
+        + `<p>Open the page: <a href="${escape(f.refUrl ?? '')}">reference (${escape(plan.ref.env)})</a> · <a href="${escape(f.testUrl ?? '')}">test (${escape(plan.test.env)})</a></p>${images}</section>`;
     }).join('\n');
     const more = this.failures.length > MAX_FAILURES
       ? `<p>${this.failures.length - MAX_FAILURES} more in the full Playwright report.</p>`
@@ -113,10 +123,13 @@ export default class SummaryReporter implements Reporter {
 <style>
 body { font: 15px/1.4 system-ui, sans-serif; margin: 2rem; color: #222; }
 section { border-top: 1px solid #ccc; padding-top: 1rem; margin-top: 1rem; }
-.images { display: flex; gap: 1rem; align-items: flex-start; }
-.images img { max-width: 100%; border: 1px solid #ccc; }
-.images figure:first-child { flex: 1; overflow-x: auto; margin: 0; }
-.images figure { margin: 0; }
+.images { display: flex; gap: 2rem; align-items: flex-start; }
+.crops { flex: 1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.5rem; }
+.panel { margin: 0; }
+.panel figcaption { font-weight: 600; padding: 0.25rem 0; border-bottom: 3px solid #222; margin-bottom: 0.5rem; }
+.panel.diff figcaption { border-bottom-color: #c00; }
+.panel img { display: block; max-width: 100%; border: 1px solid #999; }
+.panel.thumb { flex: 0 0 auto; max-width: 260px; }
 .error { color: #b00; }
 </style></head><body>
 <h1>VRT: ${escape(plan.ref.env)} (reference) vs ${escape(plan.test.env)} (test)</h1>

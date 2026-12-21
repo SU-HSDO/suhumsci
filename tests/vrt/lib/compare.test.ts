@@ -61,8 +61,10 @@ test('extra height that is plain white still fails (opaque padding)', () => {
 
 test('summary images are JPEGs within the size limits', () => {
   const changed = paint(image(800, 6000), 400, 3000, [0, 0, 0]);
-  const { crop, thumbnail } = summaryImages(compare(encodePng(image(800, 6000)), encodePng(changed)));
-  expect(crop.subarray(0, 2)).toEqual(Buffer.from([0xff, 0xd8]));
+  const { ref, test: tested, diff, thumbnail } = summaryImages(compare(encodePng(image(800, 6000)), encodePng(changed)));
+  for (const jpeg of [ref, tested, diff]) {
+    expect(jpeg.subarray(0, 2)).toEqual(Buffer.from([0xff, 0xd8]));
+  }
   expect(thumbnail.subarray(0, 2)).toEqual(Buffer.from([0xff, 0xd8]));
 });
 

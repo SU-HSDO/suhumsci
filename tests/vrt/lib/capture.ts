@@ -104,6 +104,12 @@ async function loadImages(page: Page): Promise<void> {
       }
     }
     window.scrollTo(0, 0);
+    // Scrolls only the window. scrollIntoView() would also scroll
+    // overflow: hidden ancestors, such as a slider, sideways.
+    const centre = (element: Element) => {
+      const rect = element.getBoundingClientRect();
+      window.scrollTo(0, rect.top + window.scrollY - window.innerHeight / 2);
+    };
     // Decode synchronously: with the default async decoding, Chrome can leave
     // a loaded image far from the viewport unpainted in a full-page
     // screenshot. (Idea from the fourkitchens/bcj BackstopJS helper.)
@@ -126,7 +132,7 @@ async function loadImages(page: Page): Promise<void> {
     const deadline = Date.now() + 20000;
     for (const image of [...document.images]) {
       if (Date.now() < deadline && image.naturalWidth === 0 && (image.currentSrc || image.src || image.srcset) && image.getClientRects().length) {
-        image.scrollIntoView({ block: 'center' });
+        centre(image);
         await new Promise((done) => {
           image.addEventListener('load', done, { once: true });
           image.addEventListener('error', done, { once: true });
@@ -148,7 +154,7 @@ async function loadImages(page: Page): Promise<void> {
       for (const image of broken) {
         const fresh = image.cloneNode(true) as HTMLImageElement;
         image.replaceWith(fresh);
-        fresh.scrollIntoView({ block: 'center' });
+        centre(fresh);
         await new Promise((done) => {
           fresh.addEventListener('load', done, { once: true });
           fresh.addEventListener('error', done, { once: true });
@@ -311,8 +317,10 @@ function oneAtATime<T>(step: () => Promise<T>): Promise<T> {
 export async function capture(page: Page, url: string, scenario: Scenario): Promise<{ png: Buffer; status: number; imageBoxes: Box[] }> {
   const checkRequests = watchRequests(page, url);
   const response = await page.goto(url, { waitUntil: 'load', timeout: 60000 });
-  if (response?.status() === 429) {
-    throw new IncompleteCapture(`${url} answered 429 Too Many Requests`);
+  // Rate limiting and gateway errors are the server's state, not the page's.
+  // A Drupal 500 is left alone: if it's real, it repeats and shows as a diff.
+  if (response && [429, 502, 503, 504].includes(response.status())) {
+    throw new IncompleteCapture(`${url} answered ${response.status()}`);
   }
   const status = response?.status() ?? 0;
 
@@ -354,6 +362,24 @@ export async function capture(page: Page, url: string, scenario: Scenario): Prom
   await settle(page);
   // Again, now that resize handlers have run: some re-measure sliders.
   await freezeMedia(page);
+  await settle(page);
+  // And measure once more at the final widths. Under load, the slider-height
+  // script's first re-measure can run before Swiper has resized its slides,
+  // and keeps a min-height from text wrapped at the narrower width.
+  await page.evaluate(() => window.dispatchEvent(new Event('resize')));
+  await settle(page);
+  await freezeMedia(page);
+  // A container that hides its overflow can't be scrolled by a visitor, so a
+  // sideways scroll in one is left over from a script, not page state.
+  await page.evaluate(() => {
+    document.querySelectorAll<HTMLElement>('body *').forEach((element) => {
+      if ((element.scrollLeft || element.scrollTop) && /hidden|clip/.test(getComputedStyle(element).overflow)) {
+        element.scrollLeft = 0;
+        element.scrollTop = 0;
+      }
+    });
+    window.scrollTo(0, 0);
+  });
   await settle(page);
   checkRequests();
 

@@ -59,3 +59,11 @@ test('reports YAML syntax errors with a line', () => {
   const { errors } = validateScenarios('- path: /\n  label: [unclosed\n', 'a.yml');
   expect(errors[0]).toMatch(/^a\.yml:\d+: /);
 });
+
+test('validates skip entries', () => {
+  const { errors } = validateScenarios('- path: /\n  skip:\n    - env: staging\n', 'a.yml');
+  expect(errors).toEqual([
+    'a.yml:1: skip 1: "env" must be one of: local, dev, stage, prod, tugboat',
+    'a.yml:1: skip 1: "reason" is required',
+  ]);
+});

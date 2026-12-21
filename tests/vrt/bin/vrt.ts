@@ -17,7 +17,7 @@ import {
   acquiaUrl, ENV_HELP, localUrl, parseEnv, readAliases, REPO_ROOT, scope, sitesWithScenarios, VRT_ROOT,
   type EnvSpec, type Skipped,
 } from '../lib/env.ts';
-import { loadScenarios, ScenarioError, scenarioName, viewportsFor, type Scenario } from '../lib/schema.ts';
+import { loadScenarios, ScenarioError, scenarioName, skipFor, viewportsFor, type Scenario } from '../lib/schema.ts';
 import { findPreview, previewSites, type Preview } from '../lib/tugboat.ts';
 
 const HELP = `Usage: npm run vrt -- [options] [-- <playwright options>]
@@ -255,6 +255,11 @@ async function main(): Promise<void> {
     const siteScenarios = [...scenarios.global, ...(scenarios.sites.get(site) ?? [])]
       .filter((scenario) => !values.page || values.page.includes(scenario.path));
     for (const scenario of siteScenarios) {
+      const skip = skipFor(scenario, [ref, test].map((env) => (env.kind === 'tugboat' ? 'tugboat' : env.name)));
+      if (skip) {
+        skipped.push({ site, reason: `${scenarioName(scenario)}: skipped on ${skip.env}: ${skip.reason}` });
+        continue;
+      }
       const item = {
         site,
         scenario,

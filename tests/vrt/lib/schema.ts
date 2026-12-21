@@ -42,11 +42,13 @@ export interface Scenario {
   mask?: Selector[];
   remove?: Selector[];
   script?: string;
+  skip?: { env: string; reason: string }[];
   /** Where the scenario came from, for error messages and reports. */
   source: string;
 }
 
-const SCENARIO_KEYS = ['path', 'label', 'auth', 'viewports', 'waitFor', 'actions', 'hide', 'mask', 'remove', 'script'];
+const SCENARIO_KEYS = ['path', 'label', 'auth', 'viewports', 'waitFor', 'actions', 'hide', 'mask', 'remove', 'script', 'skip'];
+const SKIP_ENVS = ['local', 'dev', 'stage', 'prod', 'tugboat'];
 const ACTION_KEYS = ['click', 'hover', 'scrollTo', 'waitFor', 'press', 'delay', 'swapClass'];
 const SCRIPTS_DIR = join(VRT_ROOT, 'scripts');
 
@@ -162,6 +164,21 @@ export function validateScenarios(text: string, file: string): { scenarios: Scen
         }
       });
     }
+    if (value.skip !== undefined) {
+      if (!Array.isArray(value.skip)) {
+        fail('"skip" must be a list of { env, reason }');
+      }
+      else {
+        (value.skip as Record<string, unknown>[]).forEach((entry, index) => {
+          if (!entry || !SKIP_ENVS.includes(entry.env as string)) {
+            fail(`skip ${index + 1}: "env" must be one of: ${SKIP_ENVS.join(', ')}`);
+          }
+          if (!entry || typeof entry.reason !== 'string' || entry.reason.trim() === '') {
+            fail(`skip ${index + 1}: "reason" is required`);
+          }
+        });
+      }
+    }
     if (value.script !== undefined) {
       const script = typeof value.script === 'string' ? resolve(SCRIPTS_DIR, value.script) : '';
       if (!script || relative(SCRIPTS_DIR, script).startsWith('..') || !script.endsWith('.js')) {
@@ -219,4 +236,9 @@ export function viewportsFor(scenario: Scenario): ViewportName[] {
     return Object.keys(VIEWPORTS) as ViewportName[];
   }
   return scenario.viewports ?? DEFAULT_VIEWPORTS;
+}
+
+/** The skip entry that applies when either side is in the given environments, if any. */
+export function skipFor(scenario: Scenario, envs: string[]): { env: string; reason: string } | undefined {
+  return scenario.skip?.find((entry) => envs.includes(entry.env));
 }

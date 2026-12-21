@@ -98,6 +98,7 @@ A scenario file is a list. Each entry needs a `path`:
 | `hide` | Elements to make invisible, keeping their space. Each needs a `reason` |
 | `mask` | Elements to cover with a solid box. Each needs a `reason` |
 | `remove` | Elements to remove from the layout. Each needs a `reason` |
+| `skip` | Environments where the scenario doesn't run: a list of `env` (`local`, `dev`, `stage`, `prod` or `tugboat`) and `reason`. Use it for pages that differ by design, such as the login page locally |
 | `script` | A JavaScript module under `tests/vrt/scripts/` that exports `async (page, scenario) => {}`. Keep scripts here, not in `docroot/`, where JavaScript files are public |
 
 The capture order is: load the page, apply the determinism layer, `waitFor`, `actions`, `hide`/`mask`/`remove`, `script`, wait for the page to settle, screenshot. Both sides run the same steps.

@@ -215,15 +215,8 @@ export function loadScenarios(sites: string[], root = REPO_ROOT): ScenarioSet {
   };
   const global = read(join(root, 'tests/vrt/global.yml'));
   const bySite = new Map<string, Scenario[]>();
-  const globalNames = new Set(global.map(scenarioName));
   for (const site of sites) {
-    const scenarios = read(join(root, 'docroot/sites', site, 'vrt.yml'));
-    for (const scenario of scenarios) {
-      if (globalNames.has(scenarioName(scenario))) {
-        errors.push(`${scenario.source}: ${scenarioName(scenario)} is already in tests/vrt/global.yml; remove it here or add a "label"`);
-      }
-    }
-    bySite.set(site, scenarios);
+    bySite.set(site, read(join(root, 'docroot/sites', site, 'vrt.yml')));
   }
   if (errors.length) {
     throw new ScenarioError(errors);
@@ -241,4 +234,14 @@ export function viewportsFor(scenario: Scenario): ViewportName[] {
 /** The skip entry that applies when either side is in the given environments, if any. */
 export function skipFor(scenario: Scenario, envs: string[]): { env: string; reason: string } | undefined {
   return scenario.skip?.find((entry) => envs.includes(entry.env));
+}
+
+/**
+ * A site's scenarios plus the global ones it doesn't replace. A site scenario
+ * with the same path and label as a global one replaces it on that site.
+ */
+export function scenariosForSite(set: ScenarioSet, site: string): Scenario[] {
+  const own = set.sites.get(site) ?? [];
+  const names = new Set(own.map(scenarioName));
+  return [...set.global.filter((scenario) => !names.has(scenarioName(scenario))), ...own];
 }

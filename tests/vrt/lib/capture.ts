@@ -144,11 +144,18 @@ async function loadImages(page: Page): Promise<void> {
         break;
       }
       await new Promise((done) => setTimeout(done, 1000 * (attempt + 1)));
-      await Promise.all(broken.map((image) => {
+      // One at a time, in view: a lazy copy out of view would never load.
+      for (const image of broken) {
         const fresh = image.cloneNode(true) as HTMLImageElement;
         image.replaceWith(fresh);
-        return loaded(fresh);
-      }));
+        fresh.scrollIntoView({ block: 'center' });
+        await new Promise((done) => {
+          fresh.addEventListener('load', done, { once: true });
+          fresh.addEventListener('error', done, { once: true });
+          setTimeout(done, 10000);
+        });
+      }
+      window.scrollTo(0, 0);
     }
   });
 }

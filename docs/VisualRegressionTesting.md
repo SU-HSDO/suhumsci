@@ -107,6 +107,8 @@ A scenario file is a list. Each entry needs a `path`:
 | `skip` | Environments where the scenario doesn't run: a list of `env` (`local`, `dev`, `stage`, `prod` or `tugboat`) and `reason`. Use it for pages that differ by design, such as the login page locally |
 | `script` | A JavaScript module under `tests/vrt/scripts/` that exports `async (page, scenario) => {}`. Keep scripts here, not in `docroot/`, where JavaScript files are public |
 
+A scenario in a site's `vrt.yml` with the same `path` and `label` as one in `tests/vrt/global.yml` replaces the global one on that site, for example to remove a block that changes on every request from that site's homepage.
+
 The capture order is: load the page, apply the determinism layer, `waitFor`, `actions`, `hide`/`mask`/`remove`, `script`, wait for the page to settle, screenshot. Both sides run the same steps.
 
 Every run checks every scenario file before capturing and lists each error with its file and line. `vrt.yml` files are not web-accessible: `docroot/.htaccess` denies `*.yml`.

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { validateScenarios } from './schema.ts';
+import { scenariosForSite, validateScenarios } from './schema.ts';
 
 test('accepts a valid file', () => {
   const { scenarios, errors } = validateScenarios(`
@@ -66,4 +66,11 @@ test('validates skip entries', () => {
     'a.yml:1: skip 1: "env" must be one of: local, dev, stage, prod, tugboat',
     'a.yml:1: skip 1: "reason" is required',
   ]);
+});
+
+test('a site scenario replaces the global one with the same path and label', () => {
+  const global = validateScenarios('- path: /\n- path: /user/login\n', 'global.yml').scenarios;
+  const own = validateScenarios('- path: /\n  remove:\n    - selector: .random\n      reason: Random\n', 'vrt.yml').scenarios;
+  const result = scenariosForSite({ global, sites: new Map([['x', own]]) }, 'x');
+  expect(result.map((s) => [s.path, s.source])).toEqual([['/user/login', 'global.yml:2'], ['/', 'vrt.yml:1']]);
 });

@@ -61,7 +61,13 @@ VRT_LOCAL_URL=http://{site}.suhumsci.loc
 
 Before a local run, the suite asks whether to refresh the local databases of the sites in scope. Refreshing runs `drupal:sync` for each one, which copies production, sanitizes it and runs `drush deploy`. Answer no when your local content is part of what you're testing. `--sync` refreshes without asking and `--no-sync` skips the question. The suite also warns when the compiled theme is older than its source: run `npm run theme-build` first.
 
-A local site that isn't installed or doesn't answer is skipped, with the URL tried and the sync command. Logged-in scenarios use `ddev drush` with DDEV and `vendor/bin/drush` otherwise; set `VRT_DRUSH` to change it.
+A local site that isn't installed or doesn't answer is skipped, with the URL tried and the sync command.
+
+### Local Configuration
+
+The local config split removes many of production's `config_ignore` rules (see [Configuration Management](Config.md)), so config imports on a local site replace that site's production customisations, such as node displays and role permissions, with `config/default`. Compared with another environment, such a site shows differences nobody made. Before a local run, the suite checks each local site's active `config_ignore` rules and stops if any of production's are missing, naming the sites and rules.
+
+To compare anyway, add `--allow-local-config`. Use it when both sides have the same local configuration, for example when you capture a local site before and after your change. Logged-in scenarios use `ddev drush` with DDEV and `vendor/bin/drush` otherwise; set `VRT_DRUSH` to change it.
 
 ### Logged-in Scenarios
 

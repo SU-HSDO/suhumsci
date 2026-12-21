@@ -6,11 +6,12 @@
  * resolve each environment's sites, skip sites missing from either side,
  * check local sites answer, and log in for auth: admin scenarios.
  */
-import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createInterface } from 'node:readline/promises';
 import { parseArgs } from 'node:util';
+import { parse } from 'yaml';
 import { request } from '@playwright/test';
 import { localDrush, login, shieldCredentials, type HttpCredentials } from '../lib/auth.ts';
 import {
@@ -32,6 +33,8 @@ Options:
   --exclude=<site>  Leave this site out; repeatable
   --sync         Refresh the local databases of the sites in scope first (drupal:sync)
   --no-sync      Don't ask about refreshing local databases
+  --allow-local-config  Compare local sites even when they don't apply
+                 production's config_ignore rules
   --page=<path>  Only scenarios with this path (e.g. /default-views/people); repeatable
   --list         Print the plan without capturing
   --help         Show this help
@@ -122,6 +125,23 @@ async function checkLocal(site: string, url: string): Promise<string | null> {
   }
 }
 
+/**
+ * The config_ignore rules from config/default that a local site isn't
+ * applying. The local config split removes many of them, so drush deploy and
+ * config imports overwrite the site's production customisations (displays,
+ * permissions and more) with config/default. A site like that can't match
+ * production, so comparing it would report differences nobody made.
+ */
+function missingIgnoreRules(site: string): string[] {
+  const defaults: string[] = parse(readFileSync(join(REPO_ROOT, 'config/default/config_ignore.settings.yml'), 'utf8'))?.ignored_config_entities ?? [];
+  const [binary, ...prefix] = localDrush();
+  const output = execFileSync(binary, [...prefix, `@${site}.local`, 'config:get', 'config_ignore.settings', 'ignored_config_entities', '--format=json'], {
+    cwd: REPO_ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'],
+  });
+  const active: string[] = Object.values(JSON.parse(output) as Record<string, string[]>)[0] ?? [];
+  return defaults.filter((rule) => !active.includes(rule));
+}
+
 /** Newest modification time of any file under a directory, or 0. */
 function newest(dir: string): number {
   if (!existsSync(dir)) {
@@ -156,6 +176,7 @@ async function main(): Promise<void> {
       site: { type: 'string', multiple: true },
       exclude: { type: 'string', multiple: true },
       sync: { type: 'boolean' },
+      'allow-local-config': { type: 'boolean', default: false },
       page: { type: 'string', multiple: true },
       list: { type: 'boolean', default: false },
       help: { type: 'boolean', default: false },
@@ -228,6 +249,18 @@ async function main(): Promise<void> {
       if (result.status !== 0) {
         fail(`syncing ${site} failed. Fix the sync, or run without --sync.`);
       }
+    }
+  }
+  if (local && !values['allow-local-config']) {
+    const affected = sites.map((site) => ({ site, missing: missingIgnoreRules(site) })).filter(({ missing }) => missing.length);
+    if (affected.length) {
+      fail(
+        `local site(s) ${affected.map(({ site }) => site).join(', ')} don't apply ${affected[0].missing.length} of production's config_ignore rules `
+        + `(e.g. ${affected[0].missing.slice(0, 3).join(', ')}).\n`
+        + 'The local config split removes them, so config imports have replaced these sites\' production customisations with config/default,\n'
+        + 'and a comparison with another environment would report differences nobody made. See "Local Configuration" in docs/VisualRegressionTesting.md.\n'
+        + 'To compare anyway (for example local before and after your change), add --allow-local-config.',
+      );
     }
   }
 

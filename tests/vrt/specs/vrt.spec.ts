@@ -67,7 +67,7 @@ for (const item of plan.items) {
       shoot(browser, plan.ref, item.refUrl, item.scenario, viewport, item.refState),
       shoot(browser, plan.test, item.testUrl, item.scenario, viewport, item.testState),
     ]);
-    const result = compare(ref.png, tested.png);
+    const result = compare(ref.png, tested.png, [...ref.imageBoxes, ...tested.imageBoxes]);
 
     const statusDiffers = ref.status !== tested.status;
     if (result.diffPixels > 0 || statusDiffers) {

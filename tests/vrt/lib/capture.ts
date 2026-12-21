@@ -13,6 +13,7 @@
 import { pathToFileURL } from 'node:url';
 import { join } from 'node:path';
 import type { Page } from '@playwright/test';
+import type { Box } from './compare.ts';
 import type { Scenario } from './schema.ts';
 import { VRT_ROOT } from './env.ts';
 
@@ -243,7 +244,21 @@ function watchRequests(page: Page, url: string): () => void {
   };
 }
 
-export async function capture(page: Page, url: string, scenario: Scenario): Promise<{ png: Buffer; status: number }> {
+/**
+ * Page-coordinate boxes of the visible images, grown by 2px for their
+ * anti-aliased edges. compare.ts treats these as image areas.
+ */
+async function imageBoxes(page: Page): Promise<Box[]> {
+  return page.evaluate(() => [...document.querySelectorAll('img, picture, video')].flatMap((element) => {
+    const rect = element.getBoundingClientRect();
+    if (rect.width === 0 || rect.height === 0 || getComputedStyle(element).visibility === 'hidden') {
+      return [];
+    }
+    return [{ x: rect.left + window.scrollX - 2, y: rect.top + window.scrollY - 2, width: rect.width + 4, height: rect.height + 4 }];
+  }));
+}
+
+export async function capture(page: Page, url: string, scenario: Scenario): Promise<{ png: Buffer; status: number; imageBoxes: Box[] }> {
   const checkRequests = watchRequests(page, url);
   const response = await page.goto(url, { waitUntil: 'load', timeout: 60000 });
   if (response?.status() === 429) {
@@ -299,5 +314,5 @@ export async function capture(page: Page, url: string, scenario: Scenario): Prom
     mask: (scenario.mask ?? []).map(({ selector }) => page.locator(selector)),
     maskColor: '#ff00ff',
   });
-  return { png, status };
+  return { png, status, imageBoxes: await imageBoxes(page) };
 }

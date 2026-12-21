@@ -11,6 +11,12 @@
  * 0.1, which lets a text colour change from #333 to #222 pass. 0.02 still
  * catches a change of 6 grey levels. Noise is removed at its cause in
  * capture.ts, never by loosening this, so small real changes still fail.
+ *
+ * The one exception is inside images. Each environment generates its own
+ * image derivatives, and the same image re-generated elsewhere differs
+ * slightly in every pixel (up to a threshold of about 0.15 on real pages).
+ * Inside image boxes the threshold is IMAGE_THRESHOLD instead, which still
+ * fails a missing, swapped or re-cropped image.
  */
 import jpeg from 'jpeg-js';
 import pixelmatch from 'pixelmatch';
@@ -18,6 +24,7 @@ import { PNG } from 'pngjs';
 
 const MAGENTA = [255, 0, 255, 255];
 export const THRESHOLD = 0.02;
+export const IMAGE_THRESHOLD = 0.2;
 
 export interface Image {
   width: number;
@@ -70,7 +77,31 @@ export function pad(image: Image, width: number, height: number): Image {
   return { width, height, data };
 }
 
-export function compare(refPng: Buffer, testPng: Buffer): Comparison {
+/** True when pixelmatch painted this pixel as a counted difference. */
+function isDiff(data: Buffer, i: number): boolean {
+  return data[i] === 255 && data[i + 1] === 0 && data[i + 2] === 0;
+}
+
+/** Image boxes as a per-pixel mask, clipped to the canvas. */
+function boxMask(boxes: Box[], width: number, height: number): Uint8Array {
+  const mask = new Uint8Array(width * height);
+  for (const box of boxes) {
+    const x0 = Math.max(0, Math.floor(box.x));
+    const y0 = Math.max(0, Math.floor(box.y));
+    const x1 = Math.min(width, Math.ceil(box.x + box.width));
+    const y1 = Math.min(height, Math.ceil(box.y + box.height));
+    for (let y = y0; y < y1; y++) {
+      mask.fill(1, y * width + x0, y * width + x1);
+    }
+  }
+  return mask;
+}
+
+/**
+ * Compares two screenshots. imageBoxes are the page's image areas (from
+ * capture.ts, on both sides), where IMAGE_THRESHOLD applies.
+ */
+export function compare(refPng: Buffer, testPng: Buffer, imageBoxes: Box[] = []): Comparison {
   const refRaw = decodePng(refPng);
   const testRaw = decodePng(testPng);
   const width = Math.max(refRaw.width, testRaw.width);
@@ -78,7 +109,20 @@ export function compare(refPng: Buffer, testPng: Buffer): Comparison {
   const ref = pad(refRaw, width, height);
   const test = pad(testRaw, width, height);
   const diff: Image = { width, height, data: Buffer.alloc(width * height * 4) };
-  const diffPixels = pixelmatch(ref.data, test.data, diff.data, width, height, { threshold: THRESHOLD });
+  let diffPixels = pixelmatch(ref.data, test.data, diff.data, width, height, { threshold: THRESHOLD });
+  if (diffPixels && imageBoxes.length) {
+    const loose = Buffer.alloc(width * height * 4);
+    pixelmatch(ref.data, test.data, loose, width, height, { threshold: IMAGE_THRESHOLD, diffMask: true });
+    const mask = boxMask(imageBoxes, width, height);
+    for (let p = 0; p < mask.length; p++) {
+      const i = p * 4;
+      if (mask[p] && isDiff(diff.data, i) && !isDiff(loose, i)) {
+        // Within image noise: show it as unchanged.
+        diff.data.set([235, 235, 235, 255], i);
+        diffPixels--;
+      }
+    }
+  }
   return {
     diffPixels,
     refSize: [refRaw.width, refRaw.height],
@@ -101,7 +145,7 @@ function diffBox(diff: Image): Box {
     const row = y * diff.width * 4;
     for (let x = 0; x < diff.width; x++) {
       const i = row + x * 4;
-      if (diff.data[i] === 255 && diff.data[i + 1] === 0 && diff.data[i + 2] === 0) {
+      if (isDiff(diff.data, i)) {
         if (x < minX) minX = x;
         if (x > maxX) maxX = x;
         if (y < minY) minY = y;

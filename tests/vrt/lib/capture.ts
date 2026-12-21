@@ -194,7 +194,8 @@ async function settle(page: Page): Promise<void> {
       mutations = 0;
       await new Promise((done) => setTimeout(done, 100));
       const current = signature();
-      stable = current === last && mutations === 0 ? stable + 1 : 0;
+      // A font that starts loading late (text revealed by a script) re-wraps text.
+      stable = current === last && mutations === 0 && document.fonts.status === 'loaded' ? stable + 1 : 0;
       last = current;
     }
     observer.disconnect();
@@ -358,15 +359,26 @@ export async function capture(page: Page, url: string, scenario: Scenario): Prom
   // captions, sticky table headers) measure once on load, sometimes before
   // fonts and images arrive. A resize event makes them measure again, now
   // that everything is in.
-  await page.evaluate(() => window.dispatchEvent(new Event('resize')));
+  await page.evaluate(async () => {
+    await document.fonts.ready;
+    window.dispatchEvent(new Event('resize'));
+  });
   await settle(page);
   // Again, now that resize handlers have run: some re-measure sliders.
   await freezeMedia(page);
   await settle(page);
-  // And measure once more at the final widths. Under load, the slider-height
-  // script's first re-measure can run before Swiper has resized its slides,
-  // and keeps a min-height from text wrapped at the narrower width.
-  await page.evaluate(() => window.dispatchEvent(new Event('resize')));
+  // And measure once more, from scratch. humsci_basic's carousel-slides-height.js
+  // clears a slide text box's min-height before measuring it, but not the
+  // min-height it also set on the spotlight wrapper, so the box stays stretched
+  // and its first measurement sticks, whatever state the page was in then.
+  await page.evaluate(async () => {
+    await document.fonts.ready;
+    document.querySelectorAll<HTMLElement>([
+      '.paragraph--type--hs-carousel', '.paragraph--type--hs-gradient-hero-slider', '.paragraph--type--hs-sptlght-slder',
+    ].map((slider) => `${slider} :is(.hb-hero-overlay__text, .hb-gradient-hero__text, .hb-spotlight__text, .hb-spotlight__wrapper)`).join(', '))
+      .forEach((element) => element.style.removeProperty('min-height'));
+    window.dispatchEvent(new Event('resize'));
+  });
   await settle(page);
   await freezeMedia(page);
   // A container that hides its overflow can't be scrolled by a visitor, so a

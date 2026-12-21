@@ -20,26 +20,13 @@ The visual regression test (VRT) suite screenshots the same pages in two environ
     npx --prefix tests/vrt playwright install chromium
     ```
 
-1. Create `tests/vrt/.env` for the credentials your runs need. It is listed in `tests/vrt/.gitignore`; confirm it stays untracked.
+1. For runs against Tugboat, create a Tugboat access token in the Tugboat dashboard (your user menu, **Access Tokens**) and put it in `tests/vrt/.env`, which `tests/vrt/.gitignore` keeps untracked:
 
     ```bash
-    # HTTP authentication for dev and staging (the Shield username and password).
-    VRT_HTTP_USER=<USERNAME>
-    VRT_HTTP_PASSWORD=<PASSWORD>
-    # For Tugboat environments.
     TUGBOAT_API_TOKEN=<TOKEN>
     ```
 
-    The Shield credentials are stored in the `hs_shield_key` key on dev and staging. Read them with:
-
-    ```bash
-    ddev drush @<SITENAME>.stage key:value-get hs_shield_key
-
-    # Example:
-    ddev drush @hs_colorful.stage key:value-get hs_shield_key
-    ```
-
-    Create a Tugboat access token in the Tugboat dashboard, under your user menu, **Access Tokens**.
+Dev and staging need HTTP authentication. The suite reads it from the `hs_shield_key` key with `drush @<SITENAME>.<ENV> key:value-get hs_shield_key`, using your SSH access to Acquia. To use other values, set `VRT_HTTP_USER` and `VRT_HTTP_PASSWORD`.
 
 ## Run the Suite
 
@@ -52,7 +39,7 @@ npm run vrt -- --ref=stage --test=local --site=history --page=/people
 npm run vrt -- --ref=tugboat:base --test=tugboat:pr-1234
 ```
 
-With DDEV, `ddev vrt` runs the same command. `--ref` defaults to `prod` and `--test` to `local`. `npm run vrt -- --help` lists every option, and `--list` prints the plan without capturing.
+With DDEV, `ddev vrt` runs the same command. `--ref` defaults to `prod` and `--test` to `local`. `--site` and `--page` limit the run and can be repeated; `--exclude=<SITENAME>` leaves a site out. `npm run vrt -- --help` lists every option, and `--list` prints the plan without capturing.
 
 | Environment | Meaning |
 |---|---|
@@ -71,6 +58,8 @@ Local URLs follow the DDEV rule in the [DDEV instructions](../.ddev/DDEV-README.
 ```bash
 VRT_LOCAL_URL=http://{site}.suhumsci.loc
 ```
+
+Before a local run, the suite asks whether to refresh the local databases of the sites in scope. Refreshing runs `drupal:sync` for each one, which copies production, sanitizes it and runs `drush deploy`. Answer no when your local content is part of what you're testing. `--sync` refreshes without asking and `--no-sync` skips the question. The suite also warns when the compiled theme is older than its source: run `npm run theme-build` first.
 
 A local site that isn't installed or doesn't answer is skipped, with the URL tried and the sync command. Logged-in scenarios use `ddev drush` with DDEV and `vendor/bin/drush` otherwise; set `VRT_DRUSH` to change it.
 

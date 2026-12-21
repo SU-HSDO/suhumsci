@@ -7,13 +7,14 @@
  * check local sites answer, and log in for auth: admin scenarios.
  */
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { createInterface } from 'node:readline/promises';
 import { parseArgs } from 'node:util';
 import { request } from '@playwright/test';
-import { login, type HttpCredentials } from '../lib/auth.ts';
+import { localDrush, login, shieldCredentials, type HttpCredentials } from '../lib/auth.ts';
 import {
-  acquiaUrl, ENV_HELP, localUrl, parseEnv, readAliases, scope, sitesWithScenarios, VRT_ROOT,
+  acquiaUrl, ENV_HELP, localUrl, parseEnv, readAliases, REPO_ROOT, scope, sitesWithScenarios, VRT_ROOT,
   type EnvSpec, type Skipped,
 } from '../lib/env.ts';
 import { loadScenarios, ScenarioError, scenarioName, viewportsFor, type Scenario } from '../lib/schema.ts';
@@ -28,6 +29,9 @@ Options:
   --ref=<env>    Reference environment (default: prod)
   --test=<env>   Environment under test (default: local)
   --site=<site>  Only this site (its docroot/sites/ directory name, e.g. hs_colorful); repeatable
+  --exclude=<site>  Leave this site out; repeatable
+  --sync         Refresh the local databases of the sites in scope first (drupal:sync)
+  --no-sync      Don't ask about refreshing local databases
   --page=<path>  Only scenarios with this path (e.g. /default-views/people); repeatable
   --list         Print the plan without capturing
   --help         Show this help
@@ -40,8 +44,8 @@ environments. Global pages (tests/vrt/global.yml) run on every in-scope site.
 
 Settings (environment variables, or tests/vrt/.env):
   VRT_LOCAL_URL       Local URL template (default https://{site}.ddev.site)
-  VRT_HTTP_USER       HTTP auth for dev and stage
-  VRT_HTTP_PASSWORD
+  VRT_HTTP_USER       HTTP auth for dev and stage (default: read from the
+  VRT_HTTP_PASSWORD   hs_shield_key key with drush)
   TUGBOAT_API_TOKEN   For tugboat:* environments
   VRT_DRUSH           drush command for logins (default: ddev drush, else vendor/bin/drush)
   VRT_WORKERS         Parallel tests (default 4; 2 when a side is Tugboat)
@@ -118,6 +122,26 @@ async function checkLocal(site: string, url: string): Promise<string | null> {
   }
 }
 
+/** Newest modification time of any file under a directory, or 0. */
+function newest(dir: string): number {
+  if (!existsSync(dir)) {
+    return 0;
+  }
+  return readdirSync(dir, { recursive: true, withFileTypes: true })
+    .filter((entry) => entry.isFile())
+    .reduce((max, entry) => Math.max(max, statSync(join(entry.parentPath, entry.name)).mtimeMs), 0);
+}
+
+/** Compiled theme assets are gitignored; a local run with stale ones compares old CSS. */
+function warnIfThemeStale(): void {
+  const themes = join(REPO_ROOT, 'docroot/themes/humsci');
+  const source = newest(join(themes, 'humsci_basic/src'));
+  const built = Math.min(newest(join(themes, 'humsci_colorful/css')), newest(join(themes, 'humsci_traditional/css')));
+  if (built < source) {
+    console.log('vrt: warning: the compiled theme is older than its source. Run npm run theme-build first, or the local side shows old CSS.');
+  }
+}
+
 async function main(): Promise<void> {
   const envFile = join(VRT_ROOT, '.env');
   if (existsSync(envFile)) {
@@ -125,10 +149,13 @@ async function main(): Promise<void> {
   }
   const { values, positionals } = parseArgs({
     allowPositionals: true,
+    allowNegative: true,
     options: {
       ref: { type: 'string', default: 'prod' },
       test: { type: 'string', default: 'local' },
       site: { type: 'string', multiple: true },
+      exclude: { type: 'string', multiple: true },
+      sync: { type: 'boolean' },
       page: { type: 'string', multiple: true },
       list: { type: 'boolean', default: false },
       help: { type: 'boolean', default: false },
@@ -161,16 +188,47 @@ async function main(): Promise<void> {
 
   const aliases = readAliases();
   const [refSide, testSide] = await Promise.all([sitesFor(ref, aliases), sitesFor(test, aliases)]).catch((error) => fail(error.message));
-  const { sites, skipped } = scope(withScenarios, refSide.sites, testSide.sites, ref.name, test.name, values.site);
+  const scoped = scope(withScenarios, refSide.sites, testSide.sites, ref.name, test.name, values.site);
+  const skipped = scoped.skipped;
+  const sites = scoped.sites.filter((site) => !values.exclude?.includes(site));
 
-  const credentials = httpCredentials();
   const needsHttpAuth = (env: EnvSpec) => env.kind === 'acquia' && env.name !== 'prod';
-  if ((needsHttpAuth(ref) || needsHttpAuth(test)) && !credentials) {
-    fail(
-      'dev and stage need HTTP authentication, and VRT_HTTP_USER / VRT_HTTP_PASSWORD are not set.\n'
-      + 'Fix: put them in tests/vrt/.env (gitignored). They are the Shield username and password stored in the\n'
-      + 'hs_shield_key key; read them with: ddev drush @hs_colorful.stage key:value-get hs_shield_key',
-    );
+  let credentials = httpCredentials();
+  if ((needsHttpAuth(ref) || needsHttpAuth(test)) && !credentials && sites.length) {
+    const env = needsHttpAuth(ref) ? ref.name : test.name;
+    try {
+      credentials = shieldCredentials(sites[0], env);
+    }
+    catch (error) {
+      fail((error as Error).message);
+    }
+    process.env.VRT_HTTP_USER = credentials.username;
+    process.env.VRT_HTTP_PASSWORD = credentials.password;
+  }
+
+  // A local database older than the reference shows up as content drift, so
+  // offer to refresh it first. drupal:sync copies production, sanitizes it and
+  // runs drush deploy.
+  const local = ref.kind === 'local' || test.kind === 'local';
+  let sync = values.sync;
+  if (local && sync === undefined && process.stdin.isTTY && !values.list && sites.length) {
+    const rl = createInterface({ input: process.stdin, output: process.stdout });
+    const answer = await rl.question(`Refresh the local databases of ${sites.join(', ')} from production first? This replaces them. [y/N] `);
+    rl.close();
+    sync = /^y/i.test(answer.trim());
+  }
+  if (local) {
+    warnIfThemeStale();
+  }
+  if (local && sync) {
+    const [binary, ...prefix] = localDrush();
+    for (const site of sites) {
+      console.log(`vrt: syncing ${site} (${[binary, ...prefix, 'drupal:sync', `--site=${site}`, '-y'].join(' ')})`);
+      const result = spawnSync(binary, [...prefix, 'drupal:sync', `--site=${site}`, '-y'], { cwd: REPO_ROOT, stdio: 'inherit' });
+      if (result.status !== 0) {
+        fail(`syncing ${site} failed. Fix the sync, or run without --sync.`);
+      }
+    }
   }
 
   const inScope: string[] = [];

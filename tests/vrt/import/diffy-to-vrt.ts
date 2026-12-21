@@ -52,6 +52,10 @@ function hostMap(): Map<string, string> {
   // The manual mappings at the end of sites.php.
   map.set('iranian-studies.stanford.edu', 'iranianstudies');
   map.set('hsweb-referencecolorful.stanford.edu', 'hsweb_userguide');
+  // Production domains that follow neither rule, and a Diffy project whose
+  // URL has a typo (hs-fcp for hs-fps).
+  map.set('jrbp.stanford.edu', 'jrbp2025');
+  map.set('hs-fcp.stanford.edu', 'hs_fps');
   // Some sites' production domains differ from their directory; the drush alias has them.
   for (const file of readdirSync(join(REPO_ROOT, 'drush/sites'))) {
     const site = file.replace(/\.site\.yml$/, '');
@@ -103,14 +107,17 @@ async function main(): Promise<void> {
       project.advanced?.psScreenshotJsCode?.length ? 'custom JS' : '',
     ].filter(Boolean).join(' and ');
     console.log(`${site}: ${add.length} new path(s) from Diffy project "${project.name}"${custom ? `; Diffy also applied ${custom}, port it by hand` : ''}`);
-    if (add.length === 0 || dryRun) {
+    // A site whose Diffy pages are all in global.yml still needs a vrt.yml,
+    // or it isn't in scope.
+    if ((add.length === 0 && existing) || dryRun) {
       continue;
     }
     const header = existing
       ? `\n# Pages from Diffy project "${project.name}".\n`
       : `# Pages tested on this site. See docs/VisualRegressionTesting.md.\n# Imported from Diffy project "${project.name}".\n`;
     const yamlPath = (path: string) => (/[:#?&*!|>'"%@`{}[\],\s]/.test(path) ? JSON.stringify(path) : path);
-    writeFileSync(file, `${existing}${header}${add.map((path) => `- path: ${yamlPath(path)}\n`).join('')}`);
+    const body = add.length ? add.map((path) => `- path: ${yamlPath(path)}\n`).join('') : '# Every page Diffy tested here is in tests/vrt/global.yml.\n';
+    writeFileSync(file, `${existing}${header}${body}`);
   }
   if (manual.length) {
     console.log(`\nSkipped manual (unscheduled) Diffy projects: ${manual.join(', ')}`);

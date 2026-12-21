@@ -52,6 +52,32 @@ export interface HttpCredentials {
   password: string;
 }
 
+/**
+ * Reads dev and stage's HTTP authentication (the Shield username and
+ * password, stored in the hs_shield_key key) from the environment with drush,
+ * so nobody copies them by hand.
+ */
+export function shieldCredentials(site: string, env: string): HttpCredentials {
+  const [binary, ...prefix] = localDrush();
+  const args = [...prefix, `@${site}.${env}`, 'key:value-get', 'hs_shield_key', '--base64'];
+  try {
+    const output = execFileSync(binary, args, { cwd: REPO_ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+    const encoded = output.match(/[A-Za-z0-9+/]{16,}={0,2}/g)?.sort((a, b) => b.length - a.length)[0] ?? '';
+    const value = JSON.parse(Buffer.from(encoded, 'base64').toString('utf8'));
+    if (!value.username || !value.password) {
+      throw new Error('the key has no username and password');
+    }
+    return { username: value.username, password: value.password };
+  }
+  catch (error) {
+    throw new Error(
+      `Couldn't read the ${env} HTTP authentication: ${(error as Error).message.split('\n')[0]}\n`
+      + `Command tried: ${[binary, ...args].join(' ')}\n`
+      + 'Fix: check your SSH key can reach Acquia (ddev auth ssh), or set VRT_HTTP_USER and VRT_HTTP_PASSWORD.',
+    );
+  }
+}
+
 /** Writes and returns the storageState path for an admin session on one site and environment. */
 export async function login(site: string, env: EnvSpec, baseUrl: string, httpCredentials?: HttpCredentials, preview?: Preview): Promise<string> {
   mkdirSync(AUTH_DIR, { recursive: true });

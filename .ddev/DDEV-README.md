@@ -82,6 +82,7 @@ The editor roles are `site_manager` (Site Manager) and `contributor` (Contributo
 ### SSH Authentication Issues
 
 * **Host key verification failed**: If you encounter SSH errors when syncing databases, run `ddev auth ssh` to authenticate with remote servers. This commonly happens with new DDEV installations that haven't been authenticated yet.
+* **REMOTE HOST IDENTIFICATION HAS CHANGED**: Acquia changes its SSH host keys often, about once a week. When drush reports this for an Acquia host (`*.ssh.prod.acquia-sites.com`), remove the old key from DDEV's SSH agent and run the command again: `ddev exec ssh-keygen -f /home/.ssh-agent/known_hosts -R <HOST>`. Example: `ddev exec ssh-keygen -f /home/.ssh-agent/known_hosts -R humscigryphontest.ssh.prod.acquia-sites.com`. For a host that isn't Acquia's, stop and check with the team first.
 
 ### Database Issues
 

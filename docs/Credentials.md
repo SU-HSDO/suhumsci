@@ -49,6 +49,7 @@ The Shield username and password for dev and stage are in `key.key.hs_shield_key
 | `ACQUIA_KEY`, `ACQUIA_SECRET` | GitHub Actions secrets | Workflows that call the Acquia Cloud API. |
 | `SSH_KEY`, `KNOWN_HOSTS` | GitHub Actions secrets | Workflows that connect to Acquia over SSH. |
 | `PREVIEWSITE_USERNAME`, `PREVIEWSITE_PASSWORD` | Tugboat | The administrator account `.tugboat/config.yml` creates on each preview. |
+| `TUGBOAT_API_TOKEN` | GitHub Actions secret; for local runs, `tests/vrt/.env` (not committed) | The VRT pull request check and VRT runs against Tugboat previews. See [Visual Regression Testing](VisualRegressionTesting.md). |
 
 ## Encryption Key
 

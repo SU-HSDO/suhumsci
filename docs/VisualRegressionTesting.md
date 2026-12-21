@@ -49,7 +49,7 @@ With DDEV, `ddev vrt` runs the same command. `--ref` defaults to `prod` and `--t
 | `tugboat:pr-<NUMBER>` | The Tugboat preview for a pull request |
 | `tugboat:<PREVIEW_ID>` | A Tugboat preview by ID |
 
-The run exits non-zero when any page differs. The Playwright report opens when a local run fails, and `tests/vrt/output/vrt-summary.html` shows a crop around each difference and a thumbnail of the whole page.
+The run exits non-zero when any page differs. The Playwright report opens when a local run fails, and `tests/vrt/output/vrt-summary.html` shows a crop around each difference and a thumbnail of the whole page. It shows one failure at a time: step through failures with the arrow keys and through sites with `[` and `]`, or turn on "All failures at once". The Show checkboxes hide the reference, test, difference or whole-page image for every failure.
 
 ### Local Sites
 

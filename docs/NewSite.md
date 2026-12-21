@@ -127,6 +127,17 @@ DDEV only serves the hostnames listed in [.ddev/config.yaml](../.ddev/config.yam
 
 > **Note:** Lando needs no change. It builds every site's hostname from its directory name.
 
+### Add the Site to Visual Regression Tests
+
+The visual regression suite only tests sites that have a `vrt.yml`. Create `docroot/sites/<SITENAME>/vrt.yml` so the pages every site shares (the homepage, login and 404 pages) are tested from the start:
+
+```yaml
+# Pages tested on this site. See docs/VisualRegressionTesting.md.
+# Every page in tests/vrt/global.yml is tested too. Add this site's own pages here once it has content.
+```
+
+When the site launches, add a few of its key pages, such as its people, news and events listings. See [Write Scenarios](VisualRegressionTesting.md#write-scenarios).
+
 ## Create and Merge the Pull Request
 
 1. Commit your changes locally

@@ -135,7 +135,7 @@ drush @default.local config-export -y
 
 Review the exported configuration diff closely. Unexpected configuration changes are a strong signal that a core or contrib subsystem changed its defaults or schema, and point to where you should look next to confirm nothing broke. No changes at all is also worth noting, since it means the update didn't touch anything covered by exported config, which is a good sign for a clean upgrade.
 
-> **Note:** Check whether any changed configuration is covered by `config_ignore`. See [Configuration Management](Config.md) for how the local config split and `config_ignore` interact with imports and exports.
+> **Note:** Check whether any changed configuration is covered by `config_ignore`. See [Configuration Management](Config.md) for how `config_ignore` and the `local_defaults` split interact with imports and exports.
 
 ## Run Code Scans
 

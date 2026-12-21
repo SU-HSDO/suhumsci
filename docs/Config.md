@@ -9,10 +9,33 @@ The platform uses a combination of contributed and custom modules to manage conf
 - Exception rules allow selective import/export of configs even if a broad ignore pattern is present.
 - Rules can match whole configs (`block.block.*`) or a single property (`config.name:property`, such as `field.field.node.hs_basic_page.field_hs_page_components:settings.handler_settings`). Prefer a property-level rule when only one key should diverge per site.
 - Rules are added by hand-editing `config/default/config_ignore.settings.yml`; the `_core.default_config_hash` value is not recomputed for hand edits.
-- By default, `config_ignore` reads its rules from sync storage (`config/default/config_ignore.settings.yml`) for both imports and exports. On local environments with a `config_split` that patches `config_ignore` settings, this means the local split's overrides are applied during import but silently bypassed during export, which causes local-only ignore rules to have no effect on `drush config-export`.
-- To correct this, local settings files (`local.settings.php` and `default.local.settings.php`) set `$settings['config_ignore_storage'] = 'active'`. This tells `config_ignore` to read its rules from active configuration, including any config_split patches currently applied, for both imports and exports. As a result, locally-ignored configuration (such as role permissions) is correctly excluded from exports, and the local split's intent is fully respected in both directions. This setting is only needed where the local config_split is active; CI and Tugboat do not enable the local split, so active and sync config_ignore are always identical there.
+- Local sites apply the same rules as production. After a sync, a local site keeps that site's customisations through every config import, the way a deploy keeps them on production, so the local site looks and behaves like the live one.
+- To change one of the defaults these rules protect, turn on the `local_defaults` split. Its patch removes 28 rules, including role permissions, node and media displays, Asset Injector code and menu position rules, so imports and exports include those configs. See [Change a Protected Default](#change-a-protected-default).
+- Local settings files (`local.settings.php` and `default.local.settings.php`) set `$settings['config_ignore_storage'] = 'active'`. `config_ignore` then reads its rules from active configuration, including the `local_defaults` patch when the split is on, for both imports and exports. By default it reads them from sync storage (`config/default/config_ignore.settings.yml`), which would apply a split's patch on import but bypass it on export. CI, Tugboat and Acquia don't turn on `local_defaults`, so their active and sync rules are identical.
 
-> **Note:** This setting also means that during a site sync to local, `config_ignore` uses the active configuration on the site at the time of the sync. On a fresh site sync, the local split is not yet imported, so the first import uses the production ignore rules from `config/default`. Once the local split is imported, all subsequent imports and exports use the local split's rules.
+### Change a Protected Default
+
+A change to a protected config in `config/default` reaches new sites only. Existing sites keep their own version, so change those with a database update hook, as described above.
+
+While `local_defaults` is on, imports also delete config the site created itself (`custm_` fields, views and so on), as `hs_config_partial` is turned off. Otherwise the export would write that config into `config/default`. Use a local site whose customisations you don't need, or sync it again afterwards.
+
+1. In `docroot/sites/settings/local.settings.php`, turn on the split:
+	 ```php
+	 $settings['config_ignore_storage'] = 'active';
+	 $config['config_split.config_split.local_defaults']['status'] = TRUE;
+	 ```
+	 Local settings files copied from `default.local.settings.php` before `config_ignore_storage` was added don't set it. Without it, the export skips the configs you change.
+1. Rebuild the cache and import once: `drush cr`, then `drush ci -y`. This applies the split's rules.
+1. Turn off the deletion protection in the same file, then rebuild the cache and import twice: `drush cr`, then `drush ci -y && drush ci -y`. This replaces the local site's configuration with `config/default`.
+	 ```php
+	 $config['hs_config_partial.settings']['enabled'] = FALSE;
+	 ```
+	 Importing with the protection off before the split's rules apply fails, because the site's displays are still protected but the fields they use would be deleted.
+1. Make the change through the Drupal UI or configuration API, then export: `drush cex -y`. Check with `git status` that only the configs you meant to change were written.
+1. Remove the `local_defaults` and `hs_config_partial` lines, then `drush cr` and `drush ci -y && drush ci -y`. The rules and the protection return to production's.
+1. The local site still has the `config/default` versions of the protected configs, and not the config it created itself. To match production again, sync it: `drush drupal:sync --site=<SITENAME>`.
+
+> **Note:** Before `local_defaults`, these rules were removed and `hs_config_partial` was off on every local site, so local imports replaced each site's customisations with `config/default` and deleted config the site created itself. A local site imported that way keeps those changes until it is synced again.
 
 ### Ignoring a Single Key of New Configuration
 
@@ -56,7 +79,7 @@ Add a deploy hook that sets the intended value whenever you add a per-key patter
 - If config needs to be deleted across all sites, a database update hook is required, or you may allow deletion by adding a prefix to the allow-list.
 - Previously, partial imports were run using the `--partial` flag with `drush config-import`. With `config_split` 2.x and `config_ignore` 3.x, the config transformation pipeline is used, and `--partial` does not respect these modules.
 - The custom `hs_config_partial` module implements partial import behavior using the transformation pipeline. The `--partial` flag is now deprecated and destructive. Do not use it.
-- The `acquia.settings.php` enables the `hs_config_partial` enabled setting on all Acquia environments, in addition to `config_split` to ensure this stays on.
+- The `acquia.settings.php` enables the `hs_config_partial` enabled setting on all Acquia environments, in addition to `config_split` to ensure this stays on. The `local` split turns it on for local sites too, so local imports keep config a site created, as deploys do.
 - The partial import also prevents any configuration that would be deleted by `config_split` when switching between different splits, including configuration attached to a module getting uninstalled. If a module is being uninstalled but associated configuration is blocked from deletion, the config import will fail. This means all module uninstalls need to take place before the config import step, **unless** the config is explicitly allowed to be deleted via the `hs_config_partial_allow_delete` setting.
 - Deletion of specific configurations is allowed through the `hs_config_partial_allow_delete` setting in `docroot/sites/settings/global.settings.php`. This is useful for environment-specific modules managed by Config Split. Config import can then uninstall the module and delete its configuration when switching splits without a database update hook. For example, `'seckit.'` allows removal of `seckit.settings` when switching from an Acquia split to local. Prefixes match the beginning of configuration names; wildcards are not supported.
 - For more information see the [hs_config_partial module README](../docroot/modules/humsci/hs_config_partial/README.md).

@@ -33,7 +33,13 @@ if (getenv('TUGBOAT_REPO')) {
   unset($config['samlauth.authentication'], $config['stanford_samlauth.settings']);
 }
 
-// Use active storage for config_ignore so the local config_split's ignore rules
-// apply on exports as well as imports. Without this, exports use sync storage
-// (config/default), bypassing local split overrides. See docs/Config.md.
+// Use active storage for config_ignore so the local_defaults split's ignore
+// rules apply on exports as well as imports. Without this, exports use sync
+// storage (config/default), bypassing the split's overrides. See docs/Config.md.
 $settings['config_ignore_storage'] = 'active';
+
+// Uncomment only while changing configuration that config_ignore protects on
+// existing sites, in the order "Change a Protected Default" in docs/Config.md
+// gives.
+// $config['config_split.config_split.local_defaults']['status'] = TRUE;
+// $config['hs_config_partial.settings']['enabled'] = FALSE;

@@ -311,90 +311,12 @@ $image-overlap: 90px;
   }
 }
 
-.hb-people-card__research,
-.hb-people-card__links {
-  // Hide the separators that Views adds between linked items.
-  .field-content:has(> a, > .item-list) {
-    font-size: 0;
-    line-height: 0;
-
-    // Items without a link must stay readable.
-    > span:not(.extlink),
-    li:not(:has(a)) {
-      @include hb-body--small;
-      display: block;
-      margin-block-end: hb-calculate-rems(8px);
-    }
-  }
-
-  ul {
-    @include hb-list-empty-styles;
-  }
-
-  // The extra class outranks the base list styles.
-  .item-list li {
-    margin: 0;
-    padding: 0;
-
-    &::before {
-      content: none;
-    }
-  }
-}
-
-.hb-people-card__research {
-  // Offset the margin of the last tag on each line, so a tag that fits the
-  // width exactly does not wrap.
-  .field-content:has(> a, > .item-list) {
-    margin-inline-end: hb-calculate-rems(-8px);
-  }
-
-  li {
-    display: inline;
-  }
-
-  a {
-    @include hb-body--small;
-    display: inline-block;
-    margin: 0 hb-calculate-rems(8px) hb-calculate-rems(8px) 0;
-    padding: hb-calculate-rems(2px) hb-calculate-rems(4px);
-    background-color: color('secondary');
-    color: color('white', 'global');
-    text-decoration: none;
-    text-transform: capitalize;
-    line-height: 135%;
-
-    @include hb-themes(('colorful', 'airy')) {
-      border-radius: hb-calculate-rems(2px);
-    }
-
-    &:hover,
-    &:focus {
-      background-color: color('secondary-darken-12');
-      color: color('white', 'global');
-      text-decoration: underline;
-    }
-
-    // Stack the tags on small screens.
-    @include grid-media-max('xs') {
-      display: block;
-      width: fit-content;
-      font-size: hb-calculate-rems(15px);
-    }
-  }
-}
-
-.hb-people-card__links a {
-  @include hb-link--inline;
+.hb-people-card__links,
+.hb-people-card__text {
   @include hb-body--small;
-  display: block;
-  width: fit-content;
-  margin-block-end: hb-calculate-rems(8px);
 }
 
 .hb-people-card__text {
-  @include hb-body--small;
-
   p {
     margin: 0;
 

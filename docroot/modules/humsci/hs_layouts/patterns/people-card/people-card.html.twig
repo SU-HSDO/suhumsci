@@ -1,0 +1,99 @@
+{#
+/**
+ * @file
+ * Shared template for the Vertical and Horizontal People Card patterns.
+ *
+ * Available variables:
+ * - layout: 'vertical' or 'horizontal'.
+ * - variant: 'circle' or 'square', the image shape.
+ * - image, name, title, email, phone, office, hours, research, links, text:
+ *   the pattern slots.
+ *
+ * Every slot is rendered once and kept only if it has content, so a slot
+ * holding only empty field wrappers is skipped along with its divider. Media and
+ * icons count as content even without text.
+ */
+#}
+{%- set slots = {} -%}
+{%- for slot, content in {
+  image: image,
+  name: name,
+  title: title,
+  email: email,
+  phone: phone,
+  office: office,
+  hours: hours,
+  research: research,
+  links: links,
+  text: text,
+} -%}
+  {%- set markup = content|render -%}
+  {%- if markup|striptags('<img><picture><video><iframe><svg>')|trim is not empty -%}
+    {%- set slots = slots|merge({(slot): markup}) -%}
+  {%- endif -%}
+{%- endfor -%}
+{%- set contact_slots = ['email', 'phone', 'office', 'hours']|filter(slot => slots[slot]) -%}
+
+{%- set classes = [
+  'hb-people-card',
+  'hb-people-card--' ~ layout,
+  'hb-people-card--' ~ (variant == 'square' ? 'square' : 'circle'),
+] -%}
+
+<div{{ attributes.addClass(classes) }}>
+  <div class="hb-people-card__wrapper">
+    {% if slots.image %}
+      <div class="hb-people-card__media">
+        <div class="hb-people-card__image">{{ slots.image }}</div>
+      </div>
+    {% endif %}
+
+    <div class="hb-people-card__body">
+      {% if slots.name %}
+        <div class="hb-people-card__name">
+          {% if slots.name matches '/<\\/h\\d>/' %}
+            {{ slots.name }}
+          {% else %}
+            {% set heading_tag = heading_tag|default('h2') %}
+            <{{ heading_tag }}>{{ slots.name }}</{{ heading_tag }}>
+          {% endif %}
+        </div>
+      {% endif %}
+
+      {% if slots.title or contact_slots %}
+        <div class="hb-people-card__group">
+          {% if slots.title %}
+            <div class="hb-people-card__title">{{ slots.title }}</div>
+          {% endif %}
+          {% if contact_slots %}
+            <div class="hb-people-card__contact">
+              {% for slot in contact_slots %}
+                <div class="hb-people-card__contact-item hb-people-card__contact-item--{{ slot }}">
+                  {# One wrapper per slot keeps multiple fields beside the icon. #}
+                  <div>{{ slots[slot] }}</div>
+                </div>
+              {% endfor %}
+            </div>
+          {% endif %}
+        </div>
+      {% endif %}
+
+      {% if slots.research %}
+        <div class="hb-people-card__group hb-people-card__research">
+          <div>{{ slots.research }}</div>
+        </div>
+      {% endif %}
+
+      {% if slots.links or slots.text %}
+        <div class="hb-people-card__group">
+          {% if slots.links %}
+            <div class="hb-people-card__links">{{ slots.links }}</div>
+          {% endif %}
+          {% if slots.text %}
+            <div class="hb-people-card__text">{{ slots.text }}</div>
+          {% endif %}
+        </div>
+      {% endif %}
+    </div>
+  </div>
+</div>

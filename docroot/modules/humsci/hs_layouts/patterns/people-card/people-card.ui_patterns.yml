@@ -1,0 +1,71 @@
+vertical_people_card:
+  label: "Vertical People Card"
+  description: "A card for a person, with the image above the content. In a view, turn on \"Provide default field wrapper elements\" in the row settings so labels and lists are styled."
+  variants: &people_card_variants
+    circle:
+      label: "Circle Image"
+      description: "People Card - Circle Image"
+    square:
+      label: "Square Image"
+      description: "People Card - Square Image"
+  fields: &people_card_fields
+    image:
+      label: "Image"
+      description: "Recommended field: the person's image."
+      preview:
+        theme: image
+        uri: "http://via.placeholder.com/300x300"
+      type: image
+    name:
+      label: "Name"
+      description: "Recommended field: the person's name, linked to their profile."
+      preview: '<a href="#">Jane Stanford</a>'
+      type: text
+    title:
+      label: "Title"
+      description: "Recommended field: the person's title."
+      preview: "Professor of History"
+      type: text
+    email:
+      label: "Email"
+      description: "Recommended field: the person's email address."
+      preview: '<a href="mailto:jane@stanford.edu">jane@stanford.edu</a>'
+      type: text
+    phone:
+      label: "Phone"
+      description: "Recommended field: the person's phone number."
+      preview: "(650) 723-4508"
+      type: text
+    office:
+      label: "Office"
+      description: "Recommended field: the person's office or location."
+      preview: "Encina Hall West, Room 411"
+      type: text
+    hours:
+      label: "Office Hours"
+      description: "Recommended field: the person's office hours."
+      preview: "By appointment, please email"
+      type: text
+    research:
+      label: "Research"
+      description: "Recommended field: a field that references research areas. Its label is the section heading. Style the items with a category utility class in the field's style settings, such as hb-pill-link-list or hb-categories, and show multiple values as an unordered list."
+      preview: '<div class="hb-pill-link-list"><span class="views-label">Research Areas</span><div class="field-content"><div class="item-list"><ul><li><a href="#">Comparative Politics</a></li><li><a href="#">International Relations</a></li></ul></div></div></div>'
+      type: text
+    links:
+      label: "Links"
+      description: "Recommended field: a links field, such as related websites. To show one link per line, separate multiple values with <br>."
+      preview: '<div class="field-content"><a href="#">Personal website</a><br><a href="#">Curriculum vitae</a></div>'
+      type: text
+    text:
+      label: "Text"
+      description: "Recommended field: a long text field. Its label is the section heading."
+      preview: '<span class="views-label">About</span><div class="field-content">A short description of the person.</div>'
+      type: text
+  use: "@hs_layouts/people-card/vertical-people-card.html.twig"
+
+horizontal_people_card:
+  label: "Horizontal People Card"
+  description: "A card for a person, with the image beside the content. It switches to the vertical layout when it is narrower than 510px. In a view, turn on \"Provide default field wrapper elements\" in the row settings so labels and lists are styled."
+  variants: *people_card_variants
+  fields: *people_card_fields
+  use: "@hs_layouts/people-card/horizontal-people-card.html.twig"

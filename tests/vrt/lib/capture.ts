@@ -371,6 +371,7 @@ export async function capture(page: Page, url: string, scenario: Scenario): Prom
   // clears a slide text box's min-height before measuring it, but not the
   // min-height it also set on the spotlight wrapper, so the box stays stretched
   // and its first measurement sticks, whatever state the page was in then.
+  // Remove this once SUHS-10439 fixes the script.
   await page.evaluate(async () => {
     await document.fonts.ready;
     document.querySelectorAll<HTMLElement>([

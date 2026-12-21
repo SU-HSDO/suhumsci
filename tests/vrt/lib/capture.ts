@@ -88,11 +88,28 @@ async function freezeMedia(page: Page): Promise<void> {
 async function loadImages(page: Page): Promise<void> {
   await page.evaluate(async () => {
     const step = Math.max(200, window.innerHeight / 2);
+    // Stay at each position until the images in view have loaded: Chrome
+    // abandons a lazy image's request when it scrolls away too quickly, and
+    // doesn't request it again.
+    const inView = () => [...document.images].filter((image) => {
+      const rect = image.getBoundingClientRect();
+      return rect.width > 0 && rect.bottom > -window.innerHeight && rect.top < window.innerHeight * 2;
+    });
     for (let y = 0; y < document.documentElement.scrollHeight; y += step) {
       window.scrollTo(0, y);
       await new Promise((done) => requestAnimationFrame(() => setTimeout(done, 50)));
+      const until = Date.now() + 5000;
+      while (Date.now() < until && inView().some((image) => !image.complete)) {
+        await new Promise((done) => setTimeout(done, 100));
+      }
     }
     window.scrollTo(0, 0);
+    // Decode synchronously: with the default async decoding, Chrome can leave
+    // a loaded image far from the viewport unpainted in a full-page
+    // screenshot. (Idea from the fourkitchens/bcj BackstopJS helper.)
+    document.querySelectorAll('img').forEach((image) => {
+      image.decoding = 'sync';
+    });
     const loaded = (image: HTMLImageElement) => {
       if (image.complete) {
         return image.decode().catch(() => undefined);
@@ -104,6 +121,20 @@ async function loadImages(page: Page): Promise<void> {
       });
     };
     await Promise.all([...document.images].map(loaded));
+    // A lazy image the quick scroll passed without starting (seen on slow
+    // environments) still has no pixels. Bring each into view and wait for it.
+    const deadline = Date.now() + 20000;
+    for (const image of [...document.images]) {
+      if (Date.now() < deadline && image.naturalWidth === 0 && (image.currentSrc || image.src || image.srcset) && image.getClientRects().length) {
+        image.scrollIntoView({ block: 'center' });
+        await new Promise((done) => {
+          image.addEventListener('load', done, { once: true });
+          image.addEventListener('error', done, { once: true });
+          setTimeout(done, Math.max(0, Math.min(10000, deadline - Date.now())));
+        });
+      }
+    }
+    window.scrollTo(0, 0);
     // Stage File Proxy fetches each file from production on first request,
     // and a first request sometimes fails. Retry broken images a few times,
     // so a missing image means the file is really missing.
@@ -258,6 +289,18 @@ async function imageBoxes(page: Page): Promise<Box[]> {
   }));
 }
 
+/**
+ * Runs one screenshot at a time per browser. Two full-page screenshots taken
+ * at once in the same browser can leave loaded images unpainted, apparently
+ * because they share Chrome's decoded-image cache.
+ */
+let screenshotQueue: Promise<unknown> = Promise.resolve();
+function oneAtATime<T>(step: () => Promise<T>): Promise<T> {
+  const run = screenshotQueue.then(step, step);
+  screenshotQueue = run.catch(() => undefined);
+  return run;
+}
+
 export async function capture(page: Page, url: string, scenario: Scenario): Promise<{ png: Buffer; status: number; imageBoxes: Box[] }> {
   const checkRequests = watchRequests(page, url);
   const response = await page.goto(url, { waitUntil: 'load', timeout: 60000 });
@@ -307,12 +350,12 @@ export async function capture(page: Page, url: string, scenario: Scenario): Prom
   await settle(page);
   checkRequests();
 
-  const png = await page.screenshot({
+  const png = await oneAtATime(() => page.screenshot({
     fullPage: true,
     animations: 'disabled',
     caret: 'hide',
     mask: (scenario.mask ?? []).map(({ selector }) => page.locator(selector)),
     maskColor: '#ff00ff',
-  });
+  }));
   return { png, status, imageBoxes: await imageBoxes(page) };
 }

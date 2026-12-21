@@ -20,5 +20,8 @@ export default defineConfig({
   ],
   use: {
     browserName: 'chromium',
+    launchOptions: {
+      args: (process.env.VRT_CHROME_ARGS ?? '').split(' ').filter(Boolean),
+    },
   },
 });

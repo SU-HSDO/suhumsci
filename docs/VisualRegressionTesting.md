@@ -133,9 +133,9 @@ A pass carries over to later commits: a new push doesn't re-run a passed check. 
 
 > **Important:** The base preview refreshes weekly, and a pull request preview merges the latest development branch when it builds. Changes merged since the base preview's last refresh can show up as diffs on unrelated pull requests. The comment lists those pull requests. `vrt:rebuild-and-run` fixes content drift, but not this.
 
-> **Warning:** The check runs `tests/vrt/` and the scenario scripts from the pull request's own branch, with the repository's Tugboat token and HTTP credentials available. Whoever adds `vrt:run` or `vrt:rebuild-and-run` is trusting that pull request's changes to `tests/vrt/`. Review those changes first.
+> **Warning:** The check runs `tests/vrt/` and the scenario scripts from the pull request's own branch, with the repository's Tugboat token available. Whoever adds `vrt:run` or `vrt:rebuild-and-run` is trusting that pull request's changes to `tests/vrt/`. Review those changes first.
 
-The check needs the repository secrets `TUGBOAT_API_TOKEN`, `VRT_HTTP_USER` and `VRT_HTTP_PASSWORD`, and runs in the Playwright Docker image whose version matches `tests/vrt/package-lock.json`.
+The check needs the repository secret `TUGBOAT_API_TOKEN` (Tugboat previews have no HTTP authentication), and runs in the Playwright Docker image whose version matches `tests/vrt/package-lock.json`.
 
 ## Fix a Failing Scenario
 

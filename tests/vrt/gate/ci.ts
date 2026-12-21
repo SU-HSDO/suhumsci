@@ -161,7 +161,7 @@ async function main(): Promise<number> {
   const run = image
     ? spawnSync('docker', [
       'run', '--rm', '--ipc=host', '-v', `${REPO_ROOT}:/repo`, '-w', '/repo/tests/vrt',
-      '-e', 'CI', '-e', 'TUGBOAT_API_TOKEN', '-e', 'VRT_HTTP_USER', '-e', 'VRT_HTTP_PASSWORD',
+      '-e', 'CI', '-e', 'TUGBOAT_API_TOKEN',
       image, 'node', ...vrtArgs,
     ], { stdio: 'inherit' })
     : spawnSync('node', vrtArgs, { cwd: VRT_ROOT, stdio: 'inherit' });

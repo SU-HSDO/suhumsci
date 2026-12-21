@@ -79,7 +79,17 @@ export function shieldCredentials(site: string, env: string): HttpCredentials {
 }
 
 /** Writes and returns the storageState path for an admin session on one site and environment. */
+/** Logs in, trying twice: a one-time link occasionally comes back without a session on Acquia. */
 export async function login(site: string, env: EnvSpec, baseUrl: string, httpCredentials?: HttpCredentials, preview?: Preview): Promise<string> {
+  try {
+    return await loginOnce(site, env, baseUrl, httpCredentials, preview);
+  }
+  catch {
+    return loginOnce(site, env, baseUrl, httpCredentials, preview);
+  }
+}
+
+async function loginOnce(site: string, env: EnvSpec, baseUrl: string, httpCredentials?: HttpCredentials, preview?: Preview): Promise<string> {
   mkdirSync(AUTH_DIR, { recursive: true });
   const file = join(AUTH_DIR, `${site}.${env.name.replace(':', '-')}.admin.json`);
   let command = 'drush uli';

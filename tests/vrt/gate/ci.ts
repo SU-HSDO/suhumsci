@@ -170,6 +170,14 @@ async function main(): Promise<number> {
     throw new Error(`The VRT run crashed before writing results (exit ${run.status}). See the job log for the trace.`);
   }
   const results: Results = JSON.parse(readFileSync(resultsFile, 'utf8'));
+  // A preview rebuilt during the run (the Rebuild button, or the base's weekly
+  // refresh) was captured half-built, so its differences mean nothing.
+  for (const [before, label] of [[preview, 'this pull request\'s'], [base, 'the base']] as const) {
+    const after = await findPreview(before.id);
+    if (after.sha !== before.sha || after.build_end !== before.build_end || !['ready', 'suspended'].includes(after.state)) {
+      throw new Error(`The Tugboat preview for ${label} was rebuilt during the run, so its screenshots can't be trusted. Run the check again once it's ready: remove and re-add the label.`);
+    }
+  }
   await writeComment(resultComment(results, base, merged));
   return run.status === 0 && results.failed === 0 ? 0 : 1;
 }

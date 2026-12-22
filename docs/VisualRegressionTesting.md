@@ -125,7 +125,7 @@ Pull requests into the development branch get a check named **VRT**, run by `.gi
 | `vrt:rebuild-and-run` | Rebuilds the pull request preview from the base preview first, then runs. Use it when diffs look like content drift |
 | `vrt:approved` | Passes as approved by whoever added it. Add it after reviewing the diffs when every one is intended |
 
-After a run, one comment on the pull request lists each failed page and links the run, whose artifacts include `vrt-summary.html` and the full Playwright report. The comment also names the development branch commit the base preview was built from, and lists pull requests merged since.
+After a run, one comment on the pull request lists each failed page and links the run, whose artifacts include `vrt-summary.html` and the full Playwright report. The comment also names the development branch commit the base preview was built from, and lists pull requests merged since. If either preview was rebuilt during the run, by a push, the Rebuild button or the base preview's weekly refresh, the check reports that instead of differences: remove and re-add the label once the preview is ready.
 
 A pass carries over to later commits: a new push doesn't re-run a passed check. Add the run label again to re-run it.
 
@@ -209,7 +209,9 @@ The check reports a different HTTP status on each side, or one side is an error 
 
 ### Rate Limiting or Failed Loads
 
-The test errors with "request(s) failed while loading", "answered 502" (or 429, 503, 504) or "didn't load within 60 seconds". "A page Drupal didn't generate" means the host answered instead of the site, usually because a Tugboat preview was rebuilding: a push during a PR check rebuilds the preview. Run the check again once the preview is ready. The server refused the page or requests it needed, three times. Run fewer tests at once with `VRT_WORKERS=1`, or wait and run again.
+The test errors with "request(s) failed while loading", "answered 502" (or 429, 503, 504) or "didn't load within 60 seconds". The server refused the page or requests it needed, three times. Run fewer tests at once with `VRT_WORKERS=1`, or wait and run again.
+
+"Answered with a page Drupal didn't generate" means the host answered instead of the site, usually because a Tugboat preview was rebuilding. Run again once the preview is ready.
 
 ## Adoption Report
 

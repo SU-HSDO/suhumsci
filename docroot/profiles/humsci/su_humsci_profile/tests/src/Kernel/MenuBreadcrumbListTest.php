@@ -5,8 +5,10 @@ namespace Drupal\Tests\su_humsci_profile\Kernel;
 use Drupal\Core\Routing\RouteObjectInterface;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\menu_link_content\Entity\MenuLinkContent;
+use Drupal\menu_position\Entity\MenuPositionRule;
 use Drupal\su_humsci_profile\MenuBreadcrumbList;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use Symfony\Component\HttpFoundation\Request;
@@ -28,7 +30,9 @@ class MenuBreadcrumbListTest extends KernelTestBase {
     'field',
     'link',
     'menu_link_content',
+    'menu_position',
     'metatag',
+    'path_alias',
     'schema_metatag',
     'system',
     'token',
@@ -42,7 +46,8 @@ class MenuBreadcrumbListTest extends KernelTestBase {
     parent::setUp();
     $this->installEntitySchema('user');
     $this->installEntitySchema('menu_link_content');
-    $this->installConfig(['system', 'user']);
+    $this->installEntitySchema('path_alias');
+    $this->installConfig(['menu_position', 'system', 'user']);
 
     $request = Request::create('/user/login');
     $request->setSession(new Session(new MockArraySessionStorage()));
@@ -79,6 +84,72 @@ class MenuBreadcrumbListTest extends KernelTestBase {
   }
 
   /**
+   * The current page is not repeated when its link has a query or a fragment.
+   */
+  #[DataProvider('currentPageLinkProvider')]
+  public function testCurrentPageLinkOptions(string $uri): void {
+    $parent = $this->createLink('Parent', 'internal:/user/password');
+    $this->createLink('Menu title', $uri, $parent);
+
+    $this->assertSame(['Home', 'Parent', 'Log in'], $this->getTrail());
+  }
+
+  /**
+   * Provides links to the current page that differ from its URL.
+   */
+  public static function currentPageLinkProvider(): array {
+    return [
+      'query' => ['internal:/user/login?type=faculty'],
+      'fragment' => ['internal:/user/login#staff'],
+    ];
+  }
+
+  /**
+   * Pages that a menu position rule places below a link keep that link.
+   */
+  #[DataProvider('menuPositionProvider')]
+  public function testMenuPosition(string $link_display): void {
+    $this->config('menu_position.settings')->set('link_display', $link_display)->save();
+    $parent = $this->createLink('Parent', 'internal:/user/password');
+    MenuPositionRule::create([
+      'id' => 'login',
+      'label' => 'Login',
+      'enabled' => TRUE,
+      'menu_name' => 'main',
+      'parent' => $parent,
+      'menu_link' => 'menu_position_link:login',
+      'weight' => 0,
+      'conditions' => [
+        'request_path' => ['id' => 'request_path', 'pages' => '/user/login'],
+      ],
+    ])->save();
+    $this->container->get('plugin.manager.menu.link')->rebuild();
+
+    $this->assertSame(['Home', 'Parent', 'Log in'], $this->getTrail());
+  }
+
+  /**
+   * Provides the ways a menu position rule can set the active link.
+   */
+  public static function menuPositionProvider(): array {
+    return [
+      'parent of the rule' => ['parent'],
+      'placeholder link' => ['child'],
+    ];
+  }
+
+  /**
+   * Disabled links are left out without losing the others.
+   */
+  public function testDisabledParent(): void {
+    $top = $this->createLink('Top', 'internal:/user/password');
+    $disabled = $this->createLink('Disabled', 'internal:/user/register', $top, FALSE);
+    $this->createLink('Menu title', 'internal:/user/login', $disabled);
+
+    $this->assertSame(['Home', 'Top', 'Log in'], $this->getTrail());
+  }
+
+  /**
    * Links that visitors can't open are left out without losing the others.
    */
   public function testUnusableParents(): void {
@@ -109,12 +180,13 @@ class MenuBreadcrumbListTest extends KernelTestBase {
    * @return string
    *   The plugin ID, to use as a parent.
    */
-  protected function createLink(string $title, string $uri, string $parent = ''): string {
+  protected function createLink(string $title, string $uri, string $parent = '', bool $enabled = TRUE): string {
     $link = MenuLinkContent::create([
       'title' => $title,
       'link' => ['uri' => $uri],
       'menu_name' => 'main',
       'parent' => $parent,
+      'enabled' => $enabled,
     ]);
     $link->save();
     return $link->getPluginId();

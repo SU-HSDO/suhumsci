@@ -68,14 +68,9 @@ class MenuBreadcrumbList extends BreadcrumbList {
     $home_url = $this->getUrlString(Url::fromRoute('<front>'));
     $current_url = $this->getUrlString(Url::fromRouteMatch($this->routeMatch));
 
-    // Keyed by URL so that a menu link to the home page or to the current page
-    // does not repeat an item.
+    // Keyed by URL so that a menu link to the home page does not repeat it.
     $trail = [$home_url => (string) $this->t('Home')];
-    foreach ($this->getMenuTrail() as $url => $title) {
-      if ($url !== $current_url) {
-        $trail += [$url => $title];
-      }
-    }
+    $trail += $this->getMenuTrail($current_url);
     $current_title = $this->getCurrentTitle();
     if ($current_title !== '') {
       $trail[$current_url] = $current_title;
@@ -95,10 +90,13 @@ class MenuBreadcrumbList extends BreadcrumbList {
   /**
    * Get the menu links above the current page, starting at the top level.
    *
+   * @param string $current_url
+   *   The absolute URL of the current page.
+   *
    * @return string[]
    *   Link titles keyed by their absolute URL.
    */
-  protected function getMenuTrail(): array {
+  protected function getMenuTrail(string $current_url): array {
     // Pages are cached and shared, and the data is meant for crawlers, so only
     // links that everyone can follow belong in the trail.
     $anonymous = new AnonymousUserSession();
@@ -122,6 +120,13 @@ class MenuBreadcrumbList extends BreadcrumbList {
       // Items need a page to point to, which excludes headings in the menu.
       $url = $link->getUrlObject();
       if (!$url->isRouted() || in_array($url->getRouteName(), ['<nolink>', '<none>', '<button>'], TRUE)) {
+        continue;
+      }
+
+      // The current page is already the last item. Its menu link can carry a
+      // query or a fragment, so compare the page that the link leads to.
+      $page_url = Url::fromRoute($url->getRouteName(), $url->getRouteParameters());
+      if ($this->getUrlString($page_url) === $current_url) {
         continue;
       }
 

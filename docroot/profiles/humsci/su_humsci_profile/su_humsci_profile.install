@@ -224,3 +224,15 @@ function su_humsci_profile_update_11009(): string {
   \Drupal::service('module_installer')->install($to_install);
   return t('Enabled modules: @modules.', ['@modules' => implode(', ', $to_install)]);
 }
+
+/**
+ * Enable the Schema.org Event module on all sites.
+ */
+function su_humsci_profile_update_11010(): string {
+  $module = 'schema_event';
+  if (\Drupal::moduleHandler()->moduleExists($module)) {
+    return t('The @module module was already enabled.', ['@module' => $module]);
+  }
+  \Drupal::service('module_installer')->install([$module]);
+  return t('Enabled the @module module.', ['@module' => $module]);
+}

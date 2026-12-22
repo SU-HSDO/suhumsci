@@ -9,6 +9,7 @@ Every public page on HSDP carries a JSON-LD block that tells search engines and 
 | `Organization` (the site, its parent H&S, and Stanford above it) | All public pages | `metatag.metatag_defaults.global.yml` |
 | `WebPage` (publisher and breadcrumb) | All public pages. The home page has no breadcrumb. | `metatag.metatag_defaults.global.yml` |
 | `WebSite` | Home page | `metatag.metatag_defaults.front.yml` |
+| `Event` | Event pages | `metatag.metatag_defaults.node__hs_event.yml` and `EventStructuredData` |
 
 Error pages, and content that anonymous visitors can't view, output nothing. `su_humsci_profile_metatags_alter()` removes it.
 
@@ -33,6 +34,24 @@ To add a type for a content type, enable the matching submodule with an update h
 ## Breadcrumb
 
 The breadcrumb exists only in the structured data. `MenuBreadcrumbList` in `su_humsci_profile` builds it from the main menu: the home page, the menu links above the current page, then the current page. It leaves out menu links that have no page on the site and links that anonymous visitors can't open.
+
+## Events
+
+The name, description, URL, image, and default organizer come from tokens in the Metatag defaults. `EventStructuredData` in `hs_events` adds the properties that depend on more than one field or have several values. A property with no value is left out.
+
+| Property | Source |
+|---|---|
+| `startDate`, `endDate` | Date Range, in the time zone of the event or else of the site. All-day events have a date without a time. |
+| `eventAttendanceMode` | Experience Type |
+| `location` | Location as a `Place`, unless the event is virtual. Stream Link as a `VirtualLocation`, unless the event is in person. |
+| `performer` | Speakers. Uses the person's name and page if visitors can view it, otherwise the speaker label. |
+| `organizer` | Event Sponsor, one organization per line. Without a sponsor, the site's `Organization`. |
+| `offers` | Ticket Link |
+| `superEvent` | Event Series |
+
+> **Important:** The Stream Link is public in the structured data, even if the site's event page does not display it.
+
+An event with several dates outputs the full range in Date Range, not each date.
 
 ## Validate the Output
 

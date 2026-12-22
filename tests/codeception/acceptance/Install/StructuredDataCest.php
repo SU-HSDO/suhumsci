@@ -72,6 +72,26 @@ class StructuredDataCest {
   }
 
   /**
+   * Event pages describe the event, organized by the site unless sponsored.
+   */
+  public function testEvent(AcceptanceTester $I) {
+    $event = $I->createEntity([
+      'type' => 'hs_event',
+      'title' => 'Structured Event',
+      'field_hs_event_experience' => 'inperson',
+      'field_hs_event_location' => 'Building 460, Room 126',
+    ]);
+    $I->amOnPage($event->toUrl()->toString());
+    $items = $this->grabStructuredData($I);
+
+    $I->assertSame('Structured Event', $items['Event']['name']);
+    $I->assertSame($items['Organization']['@id'], $items['Event']['organizer']['@id']);
+    $I->assertSame('Building 460, Room 126', $items['Event']['location']['name']);
+    $I->assertArrayNotHasKey('startDate', $items['Event']);
+    $I->assertArrayNotHasKey('image', $items['Event']);
+  }
+
+  /**
    * Error pages and private pages have no structured data.
    */
   public function testHiddenPages(AcceptanceTester $I) {

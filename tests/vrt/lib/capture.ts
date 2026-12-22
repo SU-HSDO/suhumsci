@@ -334,8 +334,14 @@ function oneAtATime<T>(step: () => Promise<T>): Promise<T> {
 
 export async function capture(page: Page, url: string, scenario: Scenario): Promise<{ png: Buffer; status: number; imageBoxes: Box[] }> {
   const checkRequests = watchRequests(page, url);
-  const response = await page.goto(url, { waitUntil: 'load', timeout: 60000 });
-  // Rate limiting and gateway errors are the server's state, not the page's.
+  const response = await page.goto(url, { waitUntil: 'load', timeout: 60000 }).catch((error: Error) => {
+    if (error.name === 'TimeoutError') {
+      throw new IncompleteCapture(`${url} didn't load within 60 seconds`);
+    }
+    throw error;
+  });
+  // Rate limiting, gateway errors and timeouts are the server's state, not
+  // the page's.
   // A Drupal 500 is left alone: if it's real, it repeats and shows as a diff.
   if (response && [429, 502, 503, 504].includes(response.status())) {
     throw new IncompleteCapture(`${url} answered ${response.status()}`);

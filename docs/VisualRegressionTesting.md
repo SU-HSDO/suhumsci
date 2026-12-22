@@ -9,7 +9,7 @@ The visual regression test (VRT) suite screenshots the same pages in two environ
 - **Sites in scope.** A site is tested when it has a `vrt.yml` and exists in both environments. A site missing from either side is reported as skipped, never failed.
 - **A determinism layer.** Before each screenshot, `tests/vrt/lib/capture.ts` turns off animations and transitions, loads every lazy image (retrying images that fail to load, the last time at a fresh address, since Stage File Proxy can leave an image address redirecting to itself), stops carousels and videos on their first frame, waits for fonts, hides the back-to-top button, has scripts that size elements to their content measure again once everything has loaded, and waits until the page stops changing. It hides no page content: a difference in content shows up as a diff.
 - **Strict comparison.** Any differing pixel fails, with a per-pixel tolerance low enough to catch a small text colour change. The one exception is inside images: each environment generates its own image sizes, which differ slightly in every pixel, so images get a wider tolerance that still fails a missing, swapped or re-cropped image. Other noise is fixed at its cause or in the scenario, never by loosening the comparison. See [Fix a Failing Scenario](#fix-a-failing-scenario).
-- **A page that didn't load is retaken.** When the server refuses requests the page needs (Tugboat rate-limits previews), or answers with a gateway error (502, 503 or 504), the capture is retaken after a pause rather than compared. A Drupal error page (500) is compared: if it's real, it repeats.
+- **A page that didn't load is retaken.** When the server refuses requests the page needs (Tugboat rate-limits previews), answers with a gateway error (502, 503 or 504), or doesn't load the page within 60 seconds, the capture is retaken after a pause rather than compared. A Drupal error page (500) is compared: if it's real, it repeats.
 
 ## Set Up
 
@@ -209,7 +209,7 @@ The check reports a different HTTP status on each side, or one side is an error 
 
 ### Rate Limiting or Failed Loads
 
-The test errors with "request(s) failed while loading" or "answered 502" (or 429, 503, 504). The server refused the page or requests it needed, three times. Run fewer tests at once with `VRT_WORKERS=1`, or wait and run again.
+The test errors with "request(s) failed while loading", "answered 502" (or 429, 503, 504) or "didn't load within 60 seconds". The server refused the page or requests it needed, three times. Run fewer tests at once with `VRT_WORKERS=1`, or wait and run again.
 
 ## Adoption Report
 

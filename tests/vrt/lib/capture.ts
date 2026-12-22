@@ -152,6 +152,23 @@ async function loadImages(page: Page): Promise<void> {
       await new Promise((done) => setTimeout(done, 1000 * (attempt + 1)));
       // One at a time, in view: a lazy copy out of view would never load.
       for (const image of broken) {
+        // On stage, an image style address Stage File Proxy first answered
+        // can keep redirecting to itself after the file exists, until the
+        // browser gives up. The last try asks for the same file at a new
+        // address; a file that's really missing still fails.
+        if (attempt === 2) {
+          const { pathname, search } = new URL(image.currentSrc || image.src);
+          const url = pathname + search;
+          const busted = `${url}${search ? '&' : '?'}vrt-retry=1`;
+          for (const element of [image, ...(image.parentElement?.tagName === 'PICTURE' ? image.parentElement.querySelectorAll('source') : [])]) {
+            for (const attribute of ['src', 'srcset']) {
+              const value = element.getAttribute(attribute);
+              if (value?.includes(url)) {
+                element.setAttribute(attribute, value.split(url).join(busted));
+              }
+            }
+          }
+        }
         const fresh = image.cloneNode(true) as HTMLImageElement;
         image.replaceWith(fresh);
         centre(fresh);

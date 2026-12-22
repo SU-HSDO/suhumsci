@@ -12,7 +12,7 @@
  */
 import { pathToFileURL } from 'node:url';
 import { join } from 'node:path';
-import type { Page } from '@playwright/test';
+import type { Page, Request } from '@playwright/test';
 import type { Box } from './compare.ts';
 import type { Scenario } from './schema.ts';
 import { VRT_ROOT } from './env.ts';
@@ -315,6 +315,33 @@ function watchRequests(page: Page, url: string): () => Promise<void> {
 }
 
 /**
+ * Returns a wait for the image requests still in flight. An image still
+ * downloading is blank in the screenshot, and stage can take longer than
+ * loadImages() waits to generate an image style the first time. Lazy images
+ * never requested, such as those in hidden slides, don't count.
+ */
+function watchImages(page: Page): () => Promise<void> {
+  const pending = new Set<Request>();
+  page.on('request', (request) => {
+    if (request.resourceType() === 'image') {
+      pending.add(request);
+    }
+  });
+  const done = (request: Request) => pending.delete(request);
+  page.on('requestfinished', done);
+  page.on('requestfailed', done);
+  return async () => {
+    const until = Date.now() + 20000;
+    while (pending.size && Date.now() < until) {
+      await page.waitForTimeout(250);
+    }
+    if (pending.size) {
+      throw new IncompleteCapture(`${pending.size} image(s) still downloading after 20 seconds, e.g. ${[...pending][0].url()}`);
+    }
+  };
+}
+
+/**
  * Page-coordinate boxes of the visible images, grown by 2px for their
  * anti-aliased edges. compare.ts treats these as image areas.
  */
@@ -342,6 +369,7 @@ function oneAtATime<T>(step: () => Promise<T>): Promise<T> {
 
 export async function capture(page: Page, url: string, scenario: Scenario): Promise<{ png: Buffer; status: number; imageBoxes: Box[] }> {
   const checkRequests = watchRequests(page, url);
+  const waitForImages = watchImages(page);
   const response = await page.goto(url, { waitUntil: 'load', timeout: 60000 }).catch((error: Error) => {
     if (error.name === 'TimeoutError') {
       throw new IncompleteCapture(`${url} didn't load within 60 seconds`);
@@ -365,6 +393,7 @@ export async function capture(page: Page, url: string, scenario: Scenario): Prom
   await afterNavigations(page, () => page.addStyleTag({ content: DETERMINISM_CSS }));
   await page.evaluate(() => document.fonts.ready);
   await loadImages(page);
+  await waitForImages();
   await freezeMedia(page);
 
   if (scenario.waitFor) {

@@ -346,6 +346,11 @@ export async function capture(page: Page, url: string, scenario: Scenario): Prom
   if (response && [429, 502, 503, 504].includes(response.status())) {
     throw new IncompleteCapture(`${url} answered ${response.status()}`);
   }
+  // Every Drupal page, 404s included, says so. A page that doesn't is the
+  // host's, such as Tugboat's "building" page while a preview rebuilds.
+  if (response && !/drupal/i.test(response.headers()['x-generator'] ?? '')) {
+    throw new IncompleteCapture(`${url} answered with a page Drupal didn't generate (is the preview rebuilding?)`);
+  }
   const status = response?.status() ?? 0;
 
   await networkIdle(page);

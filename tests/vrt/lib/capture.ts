@@ -284,7 +284,7 @@ export class IncompleteCapture extends Error {}
  * page needs: Tugboat rate-limits previews (429) under parallel load, and a
  * page captured without its CSS or JavaScript isn't a screenshot of the page.
  */
-function watchRequests(page: Page, url: string): () => void {
+function watchRequests(page: Page, url: string): () => Promise<void> {
   const host = new URL(url).hostname;
   const failures: string[] = [];
   page.on('response', (response) => {
@@ -295,11 +295,19 @@ function watchRequests(page: Page, url: string): () => void {
   });
   page.on('requestfailed', (request) => {
     const error = request.failure()?.errorText ?? '';
-    if (new URL(request.url()).hostname === host && !/ERR_ABORTED/.test(error) && ['stylesheet', 'script', 'font'].includes(request.resourceType())) {
+    // Stylesheets and fonts shape the page wherever they're hosted (Google
+    // Fonts, www-media.stanford.edu). Only the site's own scripts count: a
+    // blocked analytics script changes nothing visible.
+    const type = request.resourceType();
+    const sameHost = new URL(request.url()).hostname === host;
+    if (!/ERR_ABORTED/.test(error) && (['stylesheet', 'font'].includes(type) || (sameHost && type === 'script'))) {
       failures.push(`${error} ${request.url()}`);
     }
   });
-  return () => {
+  return async () => {
+    // A font that failed leaves text in a fallback font, which re-wraps it.
+    const fonts = await page.evaluate(() => [...document.fonts].filter((font) => font.status === 'error').map((font) => font.family));
+    failures.push(...fonts.map((family) => `font ${family} failed to load`));
     if (failures.length) {
       throw new IncompleteCapture(`${failures.length} request(s) failed while loading ${url}, e.g. ${failures[0]}`);
     }
@@ -422,7 +430,7 @@ export async function capture(page: Page, url: string, scenario: Scenario): Prom
     window.scrollTo(0, 0);
   });
   await settle(page);
-  checkRequests();
+  await checkRequests();
 
   const png = await oneAtATime(() => page.screenshot({
     fullPage: true,

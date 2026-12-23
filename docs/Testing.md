@@ -97,6 +97,7 @@ The following Codeception tests currently run in CI. Unless otherwise noted, a t
   * Breadcrumb from the main menu on other pages
   * No structured data on error pages and private pages
   * Event details on event pages
+  * Person details on person pages
 * [Paragraphs](../tests/codeception/acceptance/Paragraphs/ParagraphsCest.php)
   * Tests specific paragraphs included/excluded from collections on:
     * Private Page

@@ -1,0 +1,62 @@
+<?php
+
+/**
+ * @file
+ * hs_person.module
+ */
+
+use Drupal\Core\Cache\CacheableMetadata;
+use Drupal\node\NodeInterface;
+
+/**
+ * Implements hook_page_attachments_alter().
+ *
+ * Runs before Schema.org Metatag turns the tags into JSON-LD in its own
+ * implementation of this hook.
+ */
+function hs_person_page_attachments_alter(array &$attachments): void {
+  $person = \Drupal::routeMatch()->getParameter('node');
+  if (!$person instanceof NodeInterface || $person->bundle() !== 'hs_person') {
+    return;
+  }
+
+  // Error pages and content that is not public have no structured data.
+  // @see su_humsci_profile_metatags_alter()
+  $tags = array_column($attachments['#attached']['html_head'] ?? [], 0, 1);
+  $id = $tags['schema_person_id']['#attributes']['content'] ?? NULL;
+  if (!$id) {
+    return;
+  }
+
+  $structured_data = \Drupal::service('hs_person.person_structured_data');
+  if ($structured_data->hasDefaultImage($person)) {
+    $attachments['#attached']['html_head'] = array_filter(
+      $attachments['#attached']['html_head'],
+      fn (array $tag) => ($tag[1] ?? NULL) !== 'schema_person_image'
+    );
+  }
+
+  $cache = CacheableMetadata::createFromRenderArray($attachments);
+  $properties = [
+    'schema_person' => $structured_data->getProperties($person, $cache),
+    // Schema.org Metatag has no tag for the main entity of a page.
+    'schema_web_page' => ['mainEntity' => ['@type' => 'Person', '@id' => $id]],
+  ];
+  foreach ($properties as $group => $values) {
+    foreach ($values as $name => $value) {
+      $attachments['#attached']['html_head'][] = [
+        [
+          '#tag' => 'meta',
+          '#attributes' => [
+            'name' => $name,
+            'content' => $value,
+            'group' => $group,
+            'schema_metatag' => TRUE,
+          ],
+        ],
+        "hs_person_$name",
+      ];
+    }
+  }
+  $cache->applyTo($attachments);
+}

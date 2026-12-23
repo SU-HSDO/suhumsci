@@ -236,3 +236,15 @@ function su_humsci_profile_update_11010(): string {
   \Drupal::service('module_installer')->install([$module]);
   return t('Enabled the @module module.', ['@module' => $module]);
 }
+
+/**
+ * Enable the Schema.org Person module on all sites.
+ */
+function su_humsci_profile_update_11011(): string {
+  $module = 'schema_person';
+  if (\Drupal::moduleHandler()->moduleExists($module)) {
+    return t('The @module module was already enabled.', ['@module' => $module]);
+  }
+  \Drupal::service('module_installer')->install([$module]);
+  return t('Enabled the @module module.', ['@module' => $module]);
+}

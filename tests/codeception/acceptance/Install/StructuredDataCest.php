@@ -92,6 +92,31 @@ class StructuredDataCest {
   }
 
   /**
+   * Person pages are a profile page about the person.
+   */
+  public function testPerson(AcceptanceTester $I) {
+    $person = $I->createEntity([
+      'type' => 'hs_person',
+      'field_hs_person_first_name' => 'Structured',
+      'field_hs_person_last_name' => 'Person',
+      'field_hs_person_title' => ['Professor of English', 'Chair'],
+      'field_hs_person_sunet_id' => 'structured-sunet',
+    ]);
+    $I->amOnPage($person->toUrl()->toString());
+    $items = $this->grabStructuredData($I);
+
+    $I->assertArrayNotHasKey('WebPage', $items);
+    $I->assertSame($items['Person']['@id'], $items['ProfilePage']['mainEntity']['@id']);
+    $I->assertSame('Structured', $items['Person']['givenName']);
+    $I->assertSame('Person', $items['Person']['familyName']);
+    $I->assertSame(['Professor of English', 'Chair'], $items['Person']['jobTitle']);
+    $I->assertSame($items['Organization']['@id'], $items['Person']['worksFor']['@id']);
+    $I->assertArrayNotHasKey('email', $items['Person']);
+    $I->assertArrayNotHasKey('address', $items['Person']);
+    $I->assertStringNotContainsString('structured-sunet', json_encode($items));
+  }
+
+  /**
    * Error pages and private pages have no structured data.
    */
   public function testHiddenPages(AcceptanceTester $I) {

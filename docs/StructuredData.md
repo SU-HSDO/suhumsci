@@ -10,6 +10,7 @@ Every public page on HSDP carries a JSON-LD block that tells search engines and 
 | `WebPage` (publisher and breadcrumb) | All public pages. The home page has no breadcrumb. | `metatag.metatag_defaults.global.yml` |
 | `WebSite` | Home page | `metatag.metatag_defaults.front.yml` |
 | `Event` | Event pages | `metatag.metatag_defaults.node__hs_event.yml` and `EventStructuredData` |
+| `Person`, and `ProfilePage` instead of `WebPage` | Person pages | `metatag.metatag_defaults.node__hs_person.yml` and `PersonStructuredData` |
 
 Error pages, and content that anonymous visitors can't view, output nothing. `su_humsci_profile_metatags_alter()` removes it.
 
@@ -52,6 +53,21 @@ The name, description, URL, image, and default organizer come from tokens in the
 > **Important:** The Stream Link is public in the structured data, even if the site's event page does not display it.
 
 An event with several dates outputs the full range in Date Range, not each date.
+
+## People
+
+The page is a `ProfilePage` whose `mainEntity` points to the `Person`. The names, biography summary, URL, image, email, telephone, and `worksFor` come from tokens in the Metatag defaults. `PersonStructuredData` in `hs_person` adds the properties that can have several values or depend on more than one field. A property with no value is left out.
+
+| Property | Source |
+|---|---|
+| `jobTitle` | Title or Position |
+| `address` | Mailing Address, unless only the country is set |
+| `knowsAbout` | Field of Interest, and the Research Area(s) that visitors can view |
+| `sameAs` | External Profile and Info Links, only links to web pages |
+
+The default profile image of the site is left out, because it does not show the person. The alternate contact details and the SUNet ID are never included.
+
+> **Important:** The Mailing Address is public in the structured data, even if the site's person page does not display it.
 
 ## Validate the Output
 

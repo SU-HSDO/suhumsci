@@ -11,7 +11,7 @@ use Symfony\Component\HttpFoundation\Session\Session;
 use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
 
 /**
- * Tests which pages keep their structured data.
+ * Tests which structured data is kept.
  */
 #[Group('su_humsci_profile')]
 #[RunTestsInSeparateProcesses]
@@ -58,6 +58,28 @@ class StructuredDataVisibilityTest extends KernelTestBase {
       'access denied' => [403],
       'not found' => [404],
     ];
+  }
+
+  /**
+   * Blank values are left out, and other meta tags are not changed.
+   */
+  public function testBlankValues(): void {
+    $tag = fn (mixed $content, bool $schema = TRUE) => [
+      ['#tag' => 'meta', '#attributes' => ['content' => $content] + ($schema ? ['schema_metatag' => TRUE] : [])],
+      'tag',
+    ];
+    $kept = [
+      'text' => $tag('Text'),
+      'zero' => $tag('0'),
+      'list' => $tag(['@type' => 'Organization']),
+      'other' => $tag('', FALSE),
+    ];
+    $attachments['#attached']['html_head'] = $kept + [
+      'empty' => $tag(''),
+      'spaces' => $tag(" \n\u{00A0}"),
+    ];
+    su_humsci_profile_metatags_attachments_alter($attachments);
+    $this->assertSame($kept, $attachments['#attached']['html_head']);
   }
 
   /**

@@ -285,6 +285,22 @@ function su_humsci_profile_metatags_alter(array &$metatags, array &$context) {
 }
 
 /**
+ * Implements hook_metatags_attachments_alter().
+ */
+function su_humsci_profile_metatags_attachments_alter(array &$metatag_attachments): void {
+  // Metatag drops empty values before Schema.org Metatag removes the markup, so
+  // text without any words, such as a body with only an image, ends up blank.
+  $metatag_attachments['#attached']['html_head'] = array_filter(
+    $metatag_attachments['#attached']['html_head'] ?? [],
+    function (array $item): bool {
+      $attributes = $item[0]['#attributes'] ?? [];
+      $content = $attributes['content'] ?? NULL;
+      return empty($attributes['schema_metatag']) || !is_string($content) || !preg_match('/^\s*$/u', $content);
+    }
+  );
+}
+
+/**
  * Similar to `preg_replace`, but only on string values.
  *
  * @param mixed $search

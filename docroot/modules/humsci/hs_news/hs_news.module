@@ -1,0 +1,48 @@
+<?php
+
+/**
+ * @file
+ * hs_news.module
+ */
+
+use Drupal\Core\Cache\CacheableMetadata;
+use Drupal\node\NodeInterface;
+
+/**
+ * Implements hook_page_attachments_alter().
+ *
+ * Runs before Schema.org Metatag turns the tags into JSON-LD in its own
+ * implementation of this hook.
+ */
+function hs_news_page_attachments_alter(array &$attachments): void {
+  $news = \Drupal::routeMatch()->getParameter('node');
+  if (!$news instanceof NodeInterface || $news->bundle() !== 'hs_news') {
+    return;
+  }
+
+  // Error pages and content that is not public have no structured data.
+  // @see su_humsci_profile_metatags_alter()
+  $head = $attachments['#attached']['html_head'] ?? [];
+  if (!in_array('schema_article_type', array_column($head, 1), TRUE)) {
+    return;
+  }
+
+  $cache = CacheableMetadata::createFromRenderArray($attachments);
+  $properties = \Drupal::service('hs_news.news_structured_data')->getProperties($news, $cache);
+  foreach ($properties as $name => $value) {
+    // The last value of a property wins, so these replace the defaults.
+    $attachments['#attached']['html_head'][] = [
+      [
+        '#tag' => 'meta',
+        '#attributes' => [
+          'name' => $name,
+          'content' => $value,
+          'group' => 'schema_article',
+          'schema_metatag' => TRUE,
+        ],
+      ],
+      "hs_news_$name",
+    ];
+  }
+  $cache->applyTo($attachments);
+}

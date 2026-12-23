@@ -117,6 +117,31 @@ class StructuredDataCest {
   }
 
   /**
+   * News pages describe the article, written by the byline or else the site.
+   */
+  public function testNews(AcceptanceTester $I) {
+    $news = $I->createEntity([
+      'type' => 'hs_news',
+      'title' => 'Structured News',
+      'field_hs_news_date' => '2027-01-15',
+      'field_news_byline' => 'By Jane Doe, Stanford Report',
+    ]);
+    $I->amOnPage($news->toUrl()->toString());
+    $items = $this->grabStructuredData($I);
+
+    $I->assertSame('Structured News', $items['NewsArticle']['headline']);
+    $I->assertSame('2027-01-15', $items['NewsArticle']['datePublished']);
+    $I->assertSame('By Jane Doe, Stanford Report', $items['NewsArticle']['author']['name']);
+    $I->assertSame($items['Organization']['@id'], $items['NewsArticle']['publisher']['@id']);
+    $I->assertArrayNotHasKey('articleSection', $items['NewsArticle']);
+
+    $news = $I->createEntity(['type' => 'hs_news', 'title' => 'Structured News Without Byline']);
+    $I->amOnPage($news->toUrl()->toString());
+    $items = $this->grabStructuredData($I);
+    $I->assertSame($items['Organization']['@id'], $items['NewsArticle']['author']['@id']);
+  }
+
+  /**
    * Error pages and private pages have no structured data.
    */
   public function testHiddenPages(AcceptanceTester $I) {

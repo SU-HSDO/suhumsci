@@ -11,6 +11,7 @@ Every public page on HSDP carries a JSON-LD block that tells search engines and 
 | `WebSite` | Home page | `metatag.metatag_defaults.front.yml` |
 | `Event` | Event pages | `metatag.metatag_defaults.node__hs_event.yml` and `EventStructuredData` |
 | `Person`, and `ProfilePage` instead of `WebPage` | Person pages | `metatag.metatag_defaults.node__hs_person.yml` and `PersonStructuredData` |
+| `NewsArticle` | News pages. A news item that redirects to an external article has no page. | `metatag.metatag_defaults.node__hs_news.yml` and `NewsStructuredData` |
 
 Error pages, and content that anonymous visitors can't view, output nothing. `su_humsci_profile_metatags_alter()` removes it.
 
@@ -68,6 +69,15 @@ The page is a `ProfilePage` whose `mainEntity` points to the `Person`. The names
 The default profile image of the site is left out, because it does not show the person. The alternate contact details and the SUNet ID are never included.
 
 > **Important:** The Mailing Address is public in the structured data, even if the site's person page does not display it.
+
+## News
+
+Most properties, including the default author, come from tokens in the Metatag defaults. `datePublished` is the Publish date, and is left out when that field is empty. `NewsStructuredData` in `hs_news` adds the properties whose text can have commas:
+
+| Property | Source |
+|---|---|
+| `author` | Byline, as the name of a `Person` and without parsing it. Without a byline, the site's `Organization`. |
+| `articleSection` | Categories |
 
 ## Validate the Output
 

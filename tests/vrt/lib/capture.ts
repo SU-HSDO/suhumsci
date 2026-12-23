@@ -300,7 +300,9 @@ function watchRequests(page: Page, url: string): () => Promise<void> {
     // blocked analytics script changes nothing visible.
     const type = request.resourceType();
     const sameHost = new URL(request.url()).hostname === host;
-    if (!/ERR_ABORTED/.test(error) && (['stylesheet', 'font'].includes(type) || (sameHost && type === 'script'))) {
+    // A browser block (ERR_BLOCKED_BY_ORB for a cross-site stylesheet in a
+    // Smartsheet form) happens on every load, for visitors too: it's the page.
+    if (!/ERR_ABORTED|ERR_BLOCKED_BY_/.test(error) && (['stylesheet', 'font'].includes(type) || (sameHost && type === 'script'))) {
       failures.push(`${error} ${request.url()}`);
     }
   });

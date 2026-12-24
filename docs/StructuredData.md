@@ -8,6 +8,7 @@ Every public page on HSDP carries a JSON-LD block that tells search engines and 
 |---|---|---|
 | `Organization` (the site, its parent H&S, and Stanford above it) | All public pages | `metatag.metatag_defaults.global.yml` |
 | `WebPage` (publisher and breadcrumb) | All public pages. The home page has no breadcrumb. | `metatag.metatag_defaults.global.yml` |
+| `WebPage` with its name, description, URL, and topic | Research Area pages | `metatag.metatag_defaults.node__hs_research.yml` and `hs_research_page_attachments_alter()` |
 | `WebSite` | Home page | `metatag.metatag_defaults.front.yml` |
 | `Event` | Event pages | `metatag.metatag_defaults.node__hs_event.yml` and `EventStructuredData` |
 | `Person`, and `ProfilePage` instead of `WebPage` | Person pages | `metatag.metatag_defaults.node__hs_person.yml` and `PersonStructuredData` |
@@ -98,6 +99,10 @@ The `CourseInstance` has these properties:
 | `startDate`, `endDate` | Start Date and End Date, without the times |
 | `location` | Location, as the name of a `Place` |
 | `instructor` | Instructors. Uses the person's name and page if visitors can view it, otherwise the instructor label. |
+
+## Research Areas
+
+The page keeps the `WebPage` of the global tags, with its publisher and breadcrumb. The description comes from a token in the Metatag defaults, and is left out when there is no text. Schema.org Metatag has no tags for `name`, `url`, and `about`, so `hs_research_page_attachments_alter()` adds them. `about` is a `Thing` with the name of the research area.
 
 ## Validate the Output
 

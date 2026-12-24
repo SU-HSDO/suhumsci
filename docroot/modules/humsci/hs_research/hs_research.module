@@ -1,0 +1,54 @@
+<?php
+
+/**
+ * @file
+ * hs_research.module
+ */
+
+use Drupal\Core\Cache\CacheableMetadata;
+use Drupal\node\NodeInterface;
+
+/**
+ * Implements hook_page_attachments_alter().
+ *
+ * Schema.org Metatag has no tags for these properties of a web page. Runs
+ * before it turns the tags into JSON-LD in its own implementation of this hook.
+ */
+function hs_research_page_attachments_alter(array &$attachments): void {
+  $research = \Drupal::routeMatch()->getParameter('node');
+  if (!$research instanceof NodeInterface || $research->bundle() !== 'hs_research') {
+    return;
+  }
+
+  // Error pages and content that is not public have no structured data.
+  // @see su_humsci_profile_metatags_alter()
+  $head = $attachments['#attached']['html_head'] ?? [];
+  if (!in_array('schema_web_page_type', array_column($head, 1), TRUE)) {
+    return;
+  }
+
+  $url = $research->toUrl()->setAbsolute()->toString(TRUE);
+  $properties = [
+    'name' => $research->label(),
+    'url' => $url->getGeneratedUrl(),
+    'about' => ['@type' => 'Thing', 'name' => $research->label()],
+  ];
+  foreach ($properties as $name => $value) {
+    $attachments['#attached']['html_head'][] = [
+      [
+        '#tag' => 'meta',
+        '#attributes' => [
+          'name' => $name,
+          'content' => $value,
+          'group' => 'schema_web_page',
+          'schema_metatag' => TRUE,
+        ],
+      ],
+      "hs_research_$name",
+    ];
+  }
+  CacheableMetadata::createFromRenderArray($attachments)
+    ->addCacheableDependency($research)
+    ->addCacheableDependency($url)
+    ->applyTo($attachments);
+}

@@ -183,6 +183,30 @@ class StructuredDataCest {
   }
 
   /**
+   * Research area pages are a web page about the research area.
+   */
+  public function testResearchArea(AcceptanceTester $I) {
+    $research = $I->createEntity([
+      'type' => 'hs_research',
+      'title' => 'Structured Race, Gender & Power',
+      'body' => 'How identities shape power.',
+    ]);
+    $I->amOnPage($research->toUrl()->toString());
+    $items = $this->grabStructuredData($I);
+
+    $I->assertSame('Structured Race, Gender & Power', $items['WebPage']['name']);
+    $I->assertSame('How identities shape power.', $items['WebPage']['description']);
+    $I->assertStringEndsWith($research->toUrl()->toString(), $items['WebPage']['url']);
+    $I->assertSame(['@type' => 'Thing', 'name' => 'Structured Race, Gender & Power'], $items['WebPage']['about']);
+    $I->assertSame($items['Organization']['@id'], $items['WebPage']['publisher']['@id']);
+
+    $research = $I->createEntity(['type' => 'hs_research', 'title' => 'Structured Research Without Body']);
+    $I->amOnPage($research->toUrl()->toString());
+    $items = $this->grabStructuredData($I);
+    $I->assertArrayNotHasKey('description', $items['WebPage']);
+  }
+
+  /**
    * Error pages and private pages have no structured data.
    */
   public function testHiddenPages(AcceptanceTester $I) {

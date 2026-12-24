@@ -52,7 +52,7 @@ async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
     ...init,
     headers: { Authorization: `Bearer ${token()}`, 'Content-Type': 'application/json', ...init.headers },
   });
-  if (!response.ok) {
+  if (!response.ok && response.status !== 303) {
     throw new Error(`Tugboat API ${init.method ?? 'GET'} ${path} failed: ${response.status} ${await response.text()}`);
   }
   return response.status === 204 ? (undefined as T) : ((await response.json()) as T);
@@ -92,7 +92,10 @@ async function waitForJob(location: string, timeoutMs: number): Promise<Job> {
   const id = location.split('/').pop();
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
-    const job = await api<Job>(`/jobs/${id}`);
+    // A finished job answers 303 See Other to the object it worked on, with the
+    // job itself as the body. Following the redirect would return the preview,
+    // which has no result, and the wait would never end.
+    const job = await api<Job>(`/jobs/${id}`, { redirect: 'manual' });
     if (job.result) {
       return job;
     }

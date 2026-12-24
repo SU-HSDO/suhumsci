@@ -8,6 +8,7 @@ Every public page on HSDP carries a JSON-LD block that tells search engines and 
 |---|---|---|
 | `Organization` (the site, its parent H&S, and Stanford above it) | All public pages | `metatag.metatag_defaults.global.yml` |
 | `WebPage` (publisher and breadcrumb) | All public pages. The home page has no breadcrumb. | `metatag.metatag_defaults.global.yml` |
+| `Chapter`, `Book`, `ScholarlyArticle`, `Thesis`, `Report`, `Article`, or `CreativeWork` | Publications pages | `metatag.metatag_defaults.node__hs_publications.yml` and `PublicationStructuredData` |
 | `WebPage` with its name, description, URL, and topic | Research Area pages | `metatag.metatag_defaults.node__hs_research.yml` and `hs_research_page_attachments_alter()` |
 | `WebSite` | Home page | `metatag.metatag_defaults.front.yml` |
 | `Event` | Event pages | `metatag.metatag_defaults.node__hs_event.yml` and `EventStructuredData` |
@@ -99,6 +100,33 @@ The `CourseInstance` has these properties:
 | `startDate`, `endDate` | Start Date and End Date, without the times |
 | `location` | Location, as the name of a `Place` |
 | `instructor` | Instructors. Uses the person's name and page if visitors can view it, otherwise the instructor label. |
+
+## Publications
+
+The name, description, URL, and image come from tokens in the Metatag defaults. `PublicationStructuredData` in `hs_publications` adds the type and the properties below. A property with no value is left out.
+
+| Property | Source |
+|---|---|
+| `author` | Authors. Uses the person's name and page if visitors can view it, otherwise the author label. |
+| `publisher` | Publisher, as the name of an `Organization` |
+| `datePublished` | Publication Year, only the year |
+| `sameAs` | Publication Link, only links to web pages |
+
+The type comes from whole words in the name of the Publication Type, in upper or lower case, singular or plural:
+
+| Words | Type |
+|---|---|
+| Chapter, Book Chapter | `Chapter` |
+| Working Paper, Report | `Report` |
+| Book | `Book` |
+| Journal, Article, Paper, Proceeding | `ScholarlyArticle` |
+| Thesis, Dissertation | `Thesis` |
+| Newsletter | `Article` |
+| Any other name, no Publication Type, or a name that matches more than one type, such as "Books and Book Chapters" | `CreativeWork` |
+
+The Citation field is not used. In Schema.org, `citation` means the works that the publication cites.
+
+> **Note:** The tags use the `schema_article` group for every type, because Schema.org Metatag has no modules for most of them. `PublicationStructuredData` replaces the default type.
 
 ## Research Areas
 

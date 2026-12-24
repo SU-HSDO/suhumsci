@@ -101,6 +101,7 @@ The following Codeception tests currently run in CI. Unless otherwise noted, a t
   * Article details on news pages
   * Course details on course pages
   * Topic of research area pages
+  * Type and details of publication pages
 * [Paragraphs](../tests/codeception/acceptance/Paragraphs/ParagraphsCest.php)
   * Tests specific paragraphs included/excluded from collections on:
     * Private Page

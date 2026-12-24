@@ -5,8 +5,10 @@
  * hs_publications.module
  */
 
+use Drupal\Core\Cache\CacheableMetadata;
 use Drupal\Core\Entity\Display\EntityViewDisplayInterface;
 use Drupal\hs_entities\HsEntityInterface;
+use Drupal\node\NodeInterface;
 
 /**
  * Implements hook_ENTITY_TYPE_view_alter().
@@ -22,4 +24,43 @@ function hs_publications_hs_entity_view_alter(array &$build, HsEntityInterface $
   ) {
     unset($build['label']);
   }
+}
+
+/**
+ * Implements hook_page_attachments_alter().
+ *
+ * Runs before Schema.org Metatag turns the tags into JSON-LD in its own
+ * implementation of this hook.
+ */
+function hs_publications_page_attachments_alter(array &$attachments): void {
+  $publication = \Drupal::routeMatch()->getParameter('node');
+  if (!$publication instanceof NodeInterface || $publication->bundle() !== 'hs_publications') {
+    return;
+  }
+
+  // Error pages and content that is not public have no structured data.
+  // @see su_humsci_profile_metatags_alter()
+  $head = $attachments['#attached']['html_head'] ?? [];
+  if (!in_array('schema_article_type', array_column($head, 1), TRUE)) {
+    return;
+  }
+
+  $cache = CacheableMetadata::createFromRenderArray($attachments);
+  $properties = \Drupal::service('hs_publications.publication_structured_data')->getProperties($publication, $cache);
+  foreach ($properties as $name => $value) {
+    // The last value of a property wins, so the type replaces the default.
+    $attachments['#attached']['html_head'][] = [
+      [
+        '#tag' => 'meta',
+        '#attributes' => [
+          'name' => $name,
+          'content' => $value,
+          'group' => 'schema_article',
+          'schema_metatag' => TRUE,
+        ],
+      ],
+      "hs_publications_$name",
+    ];
+  }
+  $cache->applyTo($attachments);
 }

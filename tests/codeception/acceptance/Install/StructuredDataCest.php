@@ -207,6 +207,33 @@ class StructuredDataCest {
   }
 
   /**
+   * Publication pages have a type that depends on the publication type.
+   */
+  public function testPublication(AcceptanceTester $I) {
+    $type = $I->createEntity(['vid' => 'hs_publication_type', 'name' => 'Structured Books'], 'taxonomy_term');
+    $publication = $I->createEntity([
+      'type' => 'hs_publications',
+      'title' => 'Structured Publication',
+      'field_hs_publication_type' => $type->id(),
+      'field_hs_publication_year' => '2019-01-01',
+      'field_hs_publication_publisher' => 'Farrar, Straus and Giroux',
+    ]);
+    $I->amOnPage($publication->toUrl()->toString());
+    $items = $this->grabStructuredData($I);
+
+    $I->assertSame('Structured Publication', $items['Book']['name']);
+    $I->assertSame('2019', $items['Book']['datePublished']);
+    $I->assertSame('Farrar, Straus and Giroux', $items['Book']['publisher']['name']);
+    $I->assertArrayNotHasKey('author', $items['Book']);
+    $I->assertArrayNotHasKey('image', $items['Book']);
+
+    $publication = $I->createEntity(['type' => 'hs_publications', 'title' => 'Structured Without Type']);
+    $I->amOnPage($publication->toUrl()->toString());
+    $items = $this->grabStructuredData($I);
+    $I->assertSame('Structured Without Type', $items['CreativeWork']['name']);
+  }
+
+  /**
    * Error pages and private pages have no structured data.
    */
   public function testHiddenPages(AcceptanceTester $I) {

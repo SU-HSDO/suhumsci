@@ -12,6 +12,7 @@ Every public page on HSDP carries a JSON-LD block that tells search engines and 
 | `WebPage` with its name, description, URL, and topic | Research Area pages | `metatag.metatag_defaults.node__hs_research.yml` and `hs_research_page_attachments_alter()` |
 | `WebSite` | Home page | `metatag.metatag_defaults.front.yml` |
 | `Event` | Event pages | `metatag.metatag_defaults.node__hs_event.yml` and `EventStructuredData` |
+| `EventSeries` | Event Series pages | `metatag.metatag_defaults.node__hs_event_series.yml` and `EventSeriesStructuredData` |
 | `Person`, and `ProfilePage` instead of `WebPage` | Person pages | `metatag.metatag_defaults.node__hs_person.yml` and `PersonStructuredData` |
 | `Course` | Course pages, only on sites with **Disable Rabbit Hole on Courses** turned on in Site Options. On other sites, the course page redirects to ExploreCourses. | `metatag.metatag_defaults.node__hs_course.yml` and `CourseStructuredData` |
 | `NewsArticle` | News pages. A news item that redirects to an external article has no page. | `metatag.metatag_defaults.node__hs_news.yml` and `NewsStructuredData` |
@@ -57,6 +58,10 @@ The name, description, URL, image, and default organizer come from tokens in the
 > **Important:** By default, the event page does not display the Stream Link, so the structured data leaves it out. It is included on the sites that add the field to the event layout. A link that only a view displays is not included. The Ticket Link is always included.
 
 An event with several dates outputs the full range in Date Range, not each date.
+
+## Event Series
+
+The name, description, URL, image, and organizer come from tokens in the Metatag defaults. `EventSeriesStructuredData` in `hs_event_series` adds `subEvent`: the public events of the series that have not ended, with their name, URL, and `startDate`. Past events and events without a date are left out, to keep the page small.
 
 ## People
 

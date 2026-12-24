@@ -234,6 +234,36 @@ class StructuredDataCest {
   }
 
   /**
+   * Event series pages list the events that have not ended.
+   */
+  public function testEventSeries(AcceptanceTester $I) {
+    $series = $I->createEntity(['type' => 'hs_event_series', 'title' => 'Structured Series']);
+    $event = $I->createEntity([
+      'type' => 'hs_event',
+      'title' => 'Structured Upcoming Event',
+      'field_hs_event_series' => $series->id(),
+      'field_hs_event_date' => [
+        'value' => strtotime('+1 month'),
+        'end_value' => strtotime('+1 month +1 hour'),
+      ],
+    ]);
+    $I->amOnPage($series->toUrl()->toString());
+    $items = $this->grabStructuredData($I);
+    $I->assertSame('Structured Series', $items['EventSeries']['name']);
+    $I->assertSame($items['Organization']['@id'], $items['EventSeries']['organizer']['@id']);
+    $sub_event = $items['EventSeries']['subEvent'];
+    $I->assertSame('Structured Upcoming Event', $sub_event['name']);
+    $I->assertStringEndsWith($event->toUrl()->toString(), $sub_event['url']);
+    $I->assertNotEmpty($sub_event['startDate']);
+
+    $series = $I->createEntity(['type' => 'hs_event_series', 'title' => 'Structured Empty Series']);
+    $I->amOnPage($series->toUrl()->toString());
+    $items = $this->grabStructuredData($I);
+    $I->assertSame('Structured Empty Series', $items['EventSeries']['name']);
+    $I->assertArrayNotHasKey('subEvent', $items['EventSeries']);
+  }
+
+  /**
    * Error pages and private pages have no structured data.
    */
   public function testHiddenPages(AcceptanceTester $I) {

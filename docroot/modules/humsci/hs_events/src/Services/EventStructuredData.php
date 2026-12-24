@@ -70,8 +70,16 @@ class EventStructuredData {
 
   /**
    * Get the start and end date.
+   *
+   * @param \Drupal\node\NodeInterface $event
+   *   The event.
+   * @param \Drupal\Core\Cache\CacheableMetadata $cache
+   *   Collects the cacheability of the site's time zone.
+   *
+   * @return array
+   *   The startDate and endDate, or nothing for an event without a date.
    */
-  protected function getDates(NodeInterface $event, CacheableMetadata $cache): array {
+  public function getDates(NodeInterface $event, CacheableMetadata $cache): array {
     if (!$event->hasField('field_hs_event_date') || $event->get('field_hs_event_date')->isEmpty()) {
       return [];
     }

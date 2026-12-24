@@ -1,0 +1,62 @@
+# .github/workflows/vrt.yml
+# Visual regression check for pull requests into the development branch.
+# - The job always runs, because GitHub counts a required job skipped by if: as passing.
+# - The labels decide what it does: see docs/VisualRegressionTesting.md.
+# - Branch protection requires the check named VRT.
+name: VRT
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, labeled, unlabeled]
+    branches: ['[0-9]+.x']
+
+concurrency:
+  group: vrt-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  pull-requests: write
+  issues: write
+
+jobs:
+  vrt:
+    name: VRT
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: tests/vrt/package-lock.json
+      - name: Install
+        working-directory: tests/vrt
+        run: npm ci
+      - name: Check the suite's own code
+        working-directory: tests/vrt
+        run: npm run typecheck && npm run test:unit
+      - name: Pick the Playwright image matching package-lock.json
+        working-directory: tests/vrt
+        run: echo "VRT_IMAGE=mcr.microsoft.com/playwright:v$(node -p "require('./package-lock.json').packages['node_modules/@playwright/test'].version")-noble" >> "$GITHUB_ENV"
+      - name: Gate and run
+        working-directory: tests/vrt
+        run: node gate/ci.ts
+        env:
+          CI: 'true'
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TUGBOAT_API_TOKEN: ${{ secrets.TUGBOAT_API_TOKEN }}
+      - name: Upload the summary
+        if: always() && hashFiles('tests/vrt/output/vrt-summary.html') != ''
+        uses: actions/upload-artifact@v7
+        with:
+          path: tests/vrt/output/vrt-summary.html
+          archive: false
+      - name: Upload the full report
+        if: always() && hashFiles('tests/vrt/output/report/index.html') != ''
+        uses: actions/upload-artifact@v7
+        with:
+          name: vrt-report
+          path: tests/vrt/output/report
+          retention-days: 14

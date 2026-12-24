@@ -6,7 +6,8 @@
     "theme-build": "./hooks/common/theme/theme-build.sh",
     "theme-lint": "./hooks/common/theme/theme-lint.sh",
     "theme-test": "./hooks/common/theme/theme-test.sh",
-    "theme-watch": "./hooks/common/theme/theme-watch.sh"
+    "theme-watch": "./hooks/common/theme/theme-watch.sh",
+    "vrt": "test -d tests/vrt/node_modules || { echo 'Install the VRT suite first: npm ci --prefix tests/vrt && npx --prefix tests/vrt playwright install chromium'; exit 2; }; node tests/vrt/bin/vrt.ts"
   },
   "license": "MIT"
 }

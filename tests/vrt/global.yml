@@ -1,0 +1,16 @@
+# Literal paths tested on every in-scope site. See docs/VisualRegressionTesting.md.
+- path: /
+- path: /this-page-does-not-exist-vrt
+  label: 404 page
+- path: /user/login
+  skip:
+    - env: local
+      reason: Local sites show the Drupal login form, which production hides behind Stanford Login
+# Admin pages only at large: at small widths the admin toolbar's tray opens
+# and closes depending on script timing.
+- path: /admin/content
+  auth: admin
+  viewports: [large]
+  hide:
+    - selector: .gin--sticky-table-header
+      reason: Gin's script-sized copy of the table header; the real header underneath is still compared

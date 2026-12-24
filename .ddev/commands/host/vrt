@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+
+## Description: Run visual regression tests (npm run vrt) on the host. See docs/VisualRegressionTesting.md.
+## Usage: vrt [--ref=<env>] [--test=<env>] [--site=<site>] [--page=<path>] [--help]
+## Example: "ddev vrt --site=hs_colorful" or "ddev vrt --ref=stage --test=local --site=history"
+
+cd "$DDEV_APPROOT" && npm run --silent vrt -- "$@"

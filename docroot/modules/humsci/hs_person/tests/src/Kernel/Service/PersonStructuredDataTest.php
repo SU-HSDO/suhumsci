@@ -3,10 +3,14 @@
 namespace Drupal\Tests\hs_person\Kernel\Service;
 
 use Drupal\Core\Cache\CacheableMetadata;
+use Drupal\Core\Entity\Entity\EntityViewDisplay;
 use Drupal\field\Entity\FieldConfig;
 use Drupal\field\Entity\FieldStorageConfig;
 use Drupal\hs_person\Service\PersonStructuredData;
 use Drupal\KernelTests\KernelTestBase;
+use Drupal\layout_builder\Entity\LayoutEntityDisplayInterface;
+use Drupal\layout_builder\Section;
+use Drupal\layout_builder\SectionComponent;
 use Drupal\node\Entity\Node;
 use Drupal\node\Entity\NodeType;
 use Drupal\node\NodeInterface;
@@ -25,6 +29,13 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 class PersonStructuredDataTest extends KernelTestBase {
 
   /**
+   * Block groups have no configuration schema.
+   *
+   * @var bool
+   */
+  protected $strictConfigSchema = FALSE;
+
+  /**
    * {@inheritdoc}
    */
   protected static $modules = [
@@ -32,9 +43,13 @@ class PersonStructuredDataTest extends KernelTestBase {
     'config_pages',
     'externalauth',
     'field',
+    'hs_field_helpers',
     'hs_person',
+    'layout_builder',
+    'layout_discovery',
     'link',
     'node',
+    'options',
     'system',
     'user',
   ];
@@ -60,6 +75,13 @@ class PersonStructuredDataTest extends KernelTestBase {
     $this->createField('field_hs_person_research', 'entity_reference', ['target_type' => 'node']);
     $this->createField('field_hs_person_alt_email', 'string');
     $this->createField('field_hs_person_sunet_id', 'string');
+
+    EntityViewDisplay::create([
+      'targetEntityType' => 'node',
+      'bundle' => 'hs_person',
+      'mode' => 'default',
+      'status' => TRUE,
+    ])->setComponent('field_hs_person_mail')->save();
   }
 
   /**
@@ -108,6 +130,31 @@ class PersonStructuredDataTest extends KernelTestBase {
       'postalCode' => '94305',
       'addressCountry' => 'US',
     ], $properties['address']);
+  }
+
+  /**
+   * The address is only used if the layout of the page has it.
+   */
+  public function testAddressInLayout(): void {
+    $values = ['field_hs_person_mail' => ['country_code' => 'US', 'locality' => 'Stanford']];
+    $block = ['id' => 'field_block:node:hs_person:field_hs_person_mail'];
+    $display = EntityViewDisplay::load('node.hs_person.default');
+    $this->assertInstanceOf(LayoutEntityDisplayInterface::class, $display);
+    // Displayed fields would be moved to the layout.
+    $display->removeComponent('field_hs_person_mail');
+    $display->enableLayoutBuilder()->save();
+
+    $layouts = [
+      'without the address' => [['id' => 'field_block:node:hs_person:field_hs_person_title'], FALSE],
+      'with the address' => [$block, TRUE],
+      'with the address in a group' => [['id' => 'group_block:node', 'children' => ['uuid' => $block]], TRUE],
+    ];
+    foreach ($layouts as $name => [$configuration, $expected]) {
+      $display->removeAllSections()
+        ->appendSection(new Section('layout_onecol', [], [new SectionComponent('uuid', 'content', $configuration)]))
+        ->save();
+      $this->assertSame($expected, isset($this->getProperties($values)['address']), $name);
+    }
   }
 
   /**

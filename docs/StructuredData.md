@@ -45,13 +45,13 @@ The name, description, URL, image, and default organizer come from tokens in the
 |---|---|
 | `startDate`, `endDate` | Date Range, in the time zone of the event or else of the site. All-day events have a date without a time. |
 | `eventAttendanceMode` | Experience Type |
-| `location` | Location as a `Place`, unless the event is virtual. Stream Link as a `VirtualLocation`, unless the event is in person. |
+| `location` | Location as a `Place`, unless the event is virtual. Stream Link as a `VirtualLocation`, unless the event is in person or its page does not display the link. |
 | `performer` | Speakers. Uses the person's name and page if visitors can view it, otherwise the speaker label. |
 | `organizer` | Event Sponsor, one organization per line. Without a sponsor, the site's `Organization`. |
 | `offers` | Ticket Link |
 | `superEvent` | Event Series |
 
-> **Important:** The Stream Link is public in the structured data, even if the site's event page does not display it.
+> **Important:** By default, the event page does not display the Stream Link, so the structured data leaves it out. It is included on the sites that add the field to the event layout. A link that only a view displays is not included. The Ticket Link is always included.
 
 An event with several dates outputs the full range in Date Range, not each date.
 
@@ -62,13 +62,13 @@ The page is a `ProfilePage` whose `mainEntity` points to the `Person`. The names
 | Property | Source |
 |---|---|
 | `jobTitle` | Title or Position |
-| `address` | Mailing Address, unless only the country is set |
+| `address` | Mailing Address, if the person page displays it and more than the country is set |
 | `knowsAbout` | Field of Interest, and the Research Area(s) that visitors can view |
 | `sameAs` | External Profile and Info Links, only links to web pages |
 
 The default profile image of the site is left out, because it does not show the person. The alternate contact details and the SUNet ID are never included.
 
-> **Important:** The Mailing Address is public in the structured data, even if the site's person page does not display it.
+> **Important:** By default, the person page does not display the Mailing Address, so the structured data leaves it out. It is included on the sites that add the field to the person layout.
 
 ## News
 

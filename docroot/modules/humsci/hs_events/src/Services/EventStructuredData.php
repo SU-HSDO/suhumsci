@@ -9,6 +9,7 @@ use Drupal\Core\Entity\FieldableEntityInterface;
 use Drupal\Core\Field\EntityReferenceFieldItemListInterface;
 use Drupal\Core\Session\AnonymousUserSession;
 use Drupal\Core\Url;
+use Drupal\hs_field_helpers\DisplayedFields;
 use Drupal\node\NodeInterface;
 use Drupal\smart_date\SmartDateTrait;
 
@@ -37,8 +38,13 @@ class EventStructuredData {
    *
    * @param \Drupal\Core\Config\ConfigFactoryInterface $configFactory
    *   The config factory.
+   * @param \Drupal\hs_field_helpers\DisplayedFields $displayedFields
+   *   The displayed fields service.
    */
-  public function __construct(protected ConfigFactoryInterface $configFactory) {}
+  public function __construct(
+    protected ConfigFactoryInterface $configFactory,
+    protected DisplayedFields $displayedFields,
+  ) {}
 
   /**
    * Get the properties of an event.
@@ -54,7 +60,7 @@ class EventStructuredData {
   public function getProperties(NodeInterface $event, CacheableMetadata $cache): array {
     return array_filter($this->getDates($event, $cache) + [
       'eventAttendanceMode' => self::ATTENDANCE_MODES[$this->getText($event, 'field_hs_event_experience')] ?? NULL,
-      'location' => $this->unwrap($this->getLocations($event)),
+      'location' => $this->unwrap($this->getLocations($event, $cache)),
       'performer' => $this->unwrap($this->getPerformers($event, $cache)),
       'organizer' => $this->unwrap($this->getSponsors($event)),
       'offers' => $this->getOffer($event),
@@ -95,7 +101,7 @@ class EventStructuredData {
   /**
    * Get the physical and virtual places where the event happens.
    */
-  protected function getLocations(NodeInterface $event): array {
+  protected function getLocations(NodeInterface $event, CacheableMetadata $cache): array {
     $experience = $this->getText($event, 'field_hs_event_experience');
     $locations = [];
 
@@ -109,7 +115,9 @@ class EventStructuredData {
     }
 
     $stream = $this->getLinkUrl($event, 'field_hs_event_stream');
-    if ($stream && $experience !== 'inperson') {
+    // A link that the page doesn't display can be private, like the one of a
+    // Zoom meeting.
+    if ($stream && $experience !== 'inperson' && $this->displayedFields->isDisplayed($event, 'field_hs_event_stream', $cache)) {
       $locations[] = ['@type' => 'VirtualLocation', 'url' => $stream];
     }
     return $locations;

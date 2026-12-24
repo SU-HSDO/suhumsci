@@ -7,6 +7,7 @@ use Drupal\Core\Cache\CacheableMetadata;
 use Drupal\Core\Field\EntityReferenceFieldItemListInterface;
 use Drupal\Core\Session\AnonymousUserSession;
 use Drupal\Core\Url;
+use Drupal\hs_field_helpers\DisplayedFields;
 use Drupal\node\NodeInterface;
 
 /**
@@ -17,6 +18,14 @@ use Drupal\node\NodeInterface;
  * and research areas.
  */
 class PersonStructuredData {
+
+  /**
+   * Constructs a new PersonStructuredData service.
+   *
+   * @param \Drupal\hs_field_helpers\DisplayedFields $displayedFields
+   *   The displayed fields service.
+   */
+  public function __construct(protected DisplayedFields $displayedFields) {}
 
   /**
    * Get the properties of a person.
@@ -32,7 +41,7 @@ class PersonStructuredData {
   public function getProperties(NodeInterface $person, CacheableMetadata $cache): array {
     return array_filter([
       'jobTitle' => $this->clean($this->getColumn($person, 'field_hs_person_title', 'value')),
-      'address' => $this->getAddress($person),
+      'address' => $this->getAddress($person, $cache),
       'knowsAbout' => $this->clean([
         ...$this->getColumn($person, 'field_hs_person_interests', 'value'),
         ...$this->getResearchAreas($person, $cache),
@@ -66,9 +75,12 @@ class PersonStructuredData {
   }
 
   /**
-   * Get the mailing address.
+   * Get the mailing address, if the person page displays it.
    */
-  protected function getAddress(NodeInterface $person): array {
+  protected function getAddress(NodeInterface $person, CacheableMetadata $cache): array {
+    if (!$this->displayedFields->isDisplayed($person, 'field_hs_person_mail', $cache)) {
+      return [];
+    }
     $address = $person->hasField('field_hs_person_mail') ? $person->get('field_hs_person_mail')->first() : NULL;
     if (!$address instanceof AddressInterface) {
       return [];

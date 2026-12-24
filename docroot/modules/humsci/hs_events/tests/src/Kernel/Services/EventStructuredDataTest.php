@@ -3,6 +3,7 @@
 namespace Drupal\Tests\hs_events\Kernel\Services;
 
 use Drupal\Core\Cache\CacheableMetadata;
+use Drupal\Core\Entity\Entity\EntityViewDisplay;
 use Drupal\field\Entity\FieldConfig;
 use Drupal\field\Entity\FieldStorageConfig;
 use Drupal\hs_entities\Entity\HsEntity;
@@ -37,6 +38,7 @@ class EventStructuredDataTest extends KernelTestBase {
     'field',
     'hs_entities',
     'hs_events',
+    'hs_field_helpers',
     'link',
     'node',
     'options',
@@ -76,6 +78,13 @@ class EventStructuredDataTest extends KernelTestBase {
     $this->createField('node', 'hs_event', 'field_hs_event_series', 'entity_reference', ['target_type' => 'node']);
     $this->createField('node', 'hs_event', 'field_hs_event_speaker', 'entity_reference', ['target_type' => 'hs_entity']);
     $this->createField('hs_entity', 'event_collections__speaker', 'field_speaker_person', 'entity_reference', ['target_type' => 'node']);
+
+    EntityViewDisplay::create([
+      'targetEntityType' => 'node',
+      'bundle' => 'hs_event',
+      'mode' => 'default',
+      'status' => TRUE,
+    ])->setComponent('field_hs_event_stream')->save();
   }
 
   /**
@@ -161,6 +170,23 @@ class EventStructuredDataTest extends KernelTestBase {
       'hybrid' => ['hybrid', 'https://schema.org/MixedEventAttendanceMode', ['place', 'virtual']],
       'not set' => [NULL, NULL, ['place', 'virtual']],
     ];
+  }
+
+  /**
+   * A stream link that the page doesn't display can be private.
+   */
+  public function testHiddenStreamLink(): void {
+    EntityViewDisplay::load('node.hs_event.default')
+      ->removeComponent('field_hs_event_stream')
+      ->save();
+    $cache = new CacheableMetadata();
+    $this->assertSame([
+      'offers' => ['@type' => 'Offer', 'url' => 'https://example.com/tickets'],
+    ], $this->getProperties([
+      'field_hs_event_stream' => ['uri' => 'https://example.com/live'],
+      'field_hs_event_ticket' => ['uri' => 'https://example.com/tickets'],
+    ], $cache));
+    $this->assertContains('config:core.entity_view_display.node.hs_event.default', $cache->getCacheTags());
   }
 
   /**

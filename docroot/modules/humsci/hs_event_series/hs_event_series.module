@@ -1,0 +1,47 @@
+<?php
+
+/**
+ * @file
+ * hs_event_series.module
+ */
+
+use Drupal\Core\Cache\CacheableMetadata;
+use Drupal\node\NodeInterface;
+
+/**
+ * Implements hook_page_attachments_alter().
+ *
+ * Runs before Schema.org Metatag turns the tags into JSON-LD in its own
+ * implementation of this hook.
+ */
+function hs_event_series_page_attachments_alter(array &$attachments): void {
+  $series = \Drupal::routeMatch()->getParameter('node');
+  if (!$series instanceof NodeInterface || $series->bundle() !== 'hs_event_series') {
+    return;
+  }
+
+  // Error pages and content that is not public have no structured data.
+  // @see su_humsci_profile_metatags_alter()
+  $head = $attachments['#attached']['html_head'] ?? [];
+  if (!in_array('schema_event_type', array_column($head, 1), TRUE)) {
+    return;
+  }
+
+  $cache = CacheableMetadata::createFromRenderArray($attachments);
+  $properties = \Drupal::service('hs_event_series.event_series_structured_data')->getProperties($series, $cache);
+  foreach ($properties as $name => $value) {
+    $attachments['#attached']['html_head'][] = [
+      [
+        '#tag' => 'meta',
+        '#attributes' => [
+          'name' => $name,
+          'content' => $value,
+          'group' => 'schema_event',
+          'schema_metatag' => TRUE,
+        ],
+      ],
+      "hs_event_series_$name",
+    ];
+  }
+  $cache->applyTo($attachments);
+}

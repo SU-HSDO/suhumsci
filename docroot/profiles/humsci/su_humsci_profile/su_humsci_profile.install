@@ -211,3 +211,64 @@ function su_humsci_profile_update_11008(): string {
   }
   return t('layout_builder_expose_all_field_blocks module was already uninstalled.');
 }
+
+/**
+ * Enable the Schema.org Metatag modules on all sites.
+ */
+function su_humsci_profile_update_11009(): string {
+  $modules = ['schema_metatag', 'schema_organization', 'schema_web_page', 'schema_web_site'];
+  $to_install = array_filter($modules, fn ($module) => !\Drupal::moduleHandler()->moduleExists($module));
+  if (empty($to_install)) {
+    return t('The Schema.org Metatag modules were already enabled.');
+  }
+  \Drupal::service('module_installer')->install($to_install);
+  return t('Enabled modules: @modules.', ['@modules' => implode(', ', $to_install)]);
+}
+
+/**
+ * Enable the Schema.org Event module on all sites.
+ */
+function su_humsci_profile_update_11010(): string {
+  $module = 'schema_event';
+  if (\Drupal::moduleHandler()->moduleExists($module)) {
+    return t('The @module module was already enabled.', ['@module' => $module]);
+  }
+  \Drupal::service('module_installer')->install([$module]);
+  return t('Enabled the @module module.', ['@module' => $module]);
+}
+
+/**
+ * Enable the Schema.org Person module on all sites.
+ */
+function su_humsci_profile_update_11011(): string {
+  $module = 'schema_person';
+  if (\Drupal::moduleHandler()->moduleExists($module)) {
+    return t('The @module module was already enabled.', ['@module' => $module]);
+  }
+  \Drupal::service('module_installer')->install([$module]);
+  return t('Enabled the @module module.', ['@module' => $module]);
+}
+
+/**
+ * Enable the Schema.org Article module on all sites.
+ */
+function su_humsci_profile_update_11012(): string {
+  $module = 'schema_article';
+  if (\Drupal::moduleHandler()->moduleExists($module)) {
+    return t('The @module module was already enabled.', ['@module' => $module]);
+  }
+  \Drupal::service('module_installer')->install([$module]);
+  return t('Enabled the @module module.', ['@module' => $module]);
+}
+
+/**
+ * Enable the Schema.org Course module on all sites.
+ */
+function su_humsci_profile_update_11013(): string {
+  $module = 'schema_course';
+  if (\Drupal::moduleHandler()->moduleExists($module)) {
+    return t('The @module module was already enabled.', ['@module' => $module]);
+  }
+  \Drupal::service('module_installer')->install([$module]);
+  return t('Enabled the @module module.', ['@module' => $module]);
+}

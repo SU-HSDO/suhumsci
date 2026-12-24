@@ -5,8 +5,10 @@
  * hs_courses.module
  */
 
+use Drupal\Core\Cache\CacheableMetadata;
 use Drupal\Core\Entity\Display\EntityViewDisplayInterface;
 use Drupal\hs_entities\HsEntityInterface;
+use Drupal\node\NodeInterface;
 
 /**
  * Implements hook_ENTITY_TYPE_view_alter().
@@ -38,4 +40,46 @@ function hs_courses_preprocess_field__field_instructor_person(&$variables) {
   if ($instructor_role_list->count() && !empty($variables['items'][0]['content']['#title'])) {
     $variables['items'][0]['content']['#title'] .= ' (' . $instructor_role_list->getString() . ')';
   }
+}
+
+/**
+ * Implements hook_page_attachments_alter().
+ *
+ * Runs before Schema.org Metatag turns the tags into JSON-LD in its own
+ * implementation of this hook.
+ */
+function hs_courses_page_attachments_alter(array &$attachments): void {
+  $course = \Drupal::routeMatch()->getParameter('node');
+  if (!$course instanceof NodeInterface || $course->bundle() !== 'hs_course') {
+    return;
+  }
+
+  // Error pages and content that is not public have no structured data.
+  // @see su_humsci_profile_metatags_alter()
+  $head = $attachments['#attached']['html_head'] ?? [];
+  if (!in_array('schema_course_type', array_column($head, 1), TRUE)) {
+    return;
+  }
+
+  $cache = CacheableMetadata::createFromRenderArray($attachments);
+  // Schema.org Metatag has no tag for the URL of a course.
+  $url = $course->toUrl()->setAbsolute()->toString(TRUE);
+  $cache->addCacheableDependency($url);
+  $properties = ['url' => $url->getGeneratedUrl()];
+  $properties += \Drupal::service('hs_courses.course_structured_data')->getProperties($course, $cache);
+  foreach ($properties as $name => $value) {
+    $attachments['#attached']['html_head'][] = [
+      [
+        '#tag' => 'meta',
+        '#attributes' => [
+          'name' => $name,
+          'content' => $value,
+          'group' => 'schema_course',
+          'schema_metatag' => TRUE,
+        ],
+      ],
+      "hs_courses_$name",
+    ];
+  }
+  $cache->applyTo($attachments);
 }

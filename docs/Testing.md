@@ -92,6 +92,17 @@ The following Codeception tests currently run in CI. Unless otherwise noted, a t
   * [Fast 404](../tests/codeception/acceptance/Install/InstallStateCest.php#L127)
     * Create a node and redirect to the node
     * Test visiting the redirect and verify redirect works to the node
+* [Structured Data](../tests/codeception/acceptance/Install/StructuredDataCest.php)
+  * Organization, parent organizations, and WebSite on the home page
+  * Breadcrumb from the main menu on other pages
+  * No structured data on error pages and private pages
+  * Event details on event pages
+  * Person details on person pages
+  * Article details on news pages
+  * Course details on course pages
+  * Topic of research area pages
+  * Type and details of publication pages
+  * Upcoming events on event series pages
 * [Paragraphs](../tests/codeception/acceptance/Paragraphs/ParagraphsCest.php)
   * Tests specific paragraphs included/excluded from collections on:
     * Private Page

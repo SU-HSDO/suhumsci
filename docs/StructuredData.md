@@ -11,6 +11,7 @@ Every public page on HSDP carries a JSON-LD block that tells search engines and 
 | `WebSite` | Home page | `metatag.metatag_defaults.front.yml` |
 | `Event` | Event pages | `metatag.metatag_defaults.node__hs_event.yml` and `EventStructuredData` |
 | `Person`, and `ProfilePage` instead of `WebPage` | Person pages | `metatag.metatag_defaults.node__hs_person.yml` and `PersonStructuredData` |
+| `Course` | Course pages, only on sites with **Disable Rabbit Hole on Courses** turned on in Site Options. On other sites, the course page redirects to ExploreCourses. | `metatag.metatag_defaults.node__hs_course.yml` and `CourseStructuredData` |
 | `NewsArticle` | News pages. A news item that redirects to an external article has no page. | `metatag.metatag_defaults.node__hs_news.yml` and `NewsStructuredData` |
 
 Error pages, and content that anonymous visitors can't view, output nothing. `su_humsci_profile_metatags_alter()` removes it.
@@ -78,6 +79,25 @@ Most properties, including the default author, come from tokens in the Metatag d
 |---|---|
 | `author` | Byline, as the name of a `Person` and without parsing it. Without a byline, the site's `Organization`. |
 | `articleSection` | Categories |
+
+## Courses
+
+The name, description, and provider come from tokens in the Metatag defaults. `hs_courses_page_attachments_alter()` adds the URL, and `CourseStructuredData` in `hs_courses` adds the properties below. A property with no value is left out.
+
+| Property | Source |
+|---|---|
+| `courseCode` | Subject and Course Code |
+| `sameAs` | Course Link, only if it leads to a web page |
+| `hasCourseInstance` | One `CourseInstance`, because each course node is a single section |
+
+The `CourseInstance` has these properties:
+
+| Property | Source |
+|---|---|
+| `name` | Quarter and Academic Year, for example "Autumn 2026-2027". The Academic Year field holds the year in which the academic year ends. |
+| `startDate`, `endDate` | Start Date and End Date, without the times |
+| `location` | Location, as the name of a `Place` |
+| `instructor` | Instructors. Uses the person's name and page if visitors can view it, otherwise the instructor label. |
 
 ## Validate the Output
 

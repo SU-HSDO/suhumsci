@@ -1,5 +1,6 @@
 <?php
 
+use Drupal\config_pages\Entity\ConfigPages;
 use Drupal\menu_link_content\Entity\MenuLinkContent;
 
 /**
@@ -139,6 +140,46 @@ class StructuredDataCest {
     $I->amOnPage($news->toUrl()->toString());
     $items = $this->grabStructuredData($I);
     $I->assertSame($items['Organization']['@id'], $items['NewsArticle']['author']['@id']);
+  }
+
+  /**
+   * Course pages describe the course and its section.
+   */
+  public function testCourse(AcceptanceTester $I) {
+    $course = $I->createEntity([
+      'type' => 'hs_course',
+      'title' => 'Structured Course',
+      'field_hs_course_subject' => 'ENGLISH',
+      'field_hs_course_code' => '10A',
+      'field_hs_course_section_quarter' => 'Autumn',
+      'field_hs_course_academic_year' => '2027-06-01',
+    ]);
+
+    // Course pages redirect to ExploreCourses unless the site turns it off.
+    $options = ConfigPages::config('hs_site_options');
+    $is_new = !$options;
+    $options = $options ?: ConfigPages::create([
+      'type' => 'hs_site_options',
+      'label' => 'Site Options',
+      'context' => serialize([]),
+    ]);
+    $original = $options->get('field_site_courses_rabbit')->getValue();
+    $options->set('field_site_courses_rabbit', TRUE)->save();
+    try {
+      $I->amOnPage($course->toUrl()->toString());
+      $items = $this->grabStructuredData($I);
+    }
+    finally {
+      $is_new ? $options->delete() : $options->set('field_site_courses_rabbit', $original)->save();
+    }
+
+    $I->assertSame('Structured Course', $items['Course']['name']);
+    $I->assertStringEndsWith($course->toUrl()->toString(), $items['Course']['url']);
+    $I->assertSame('ENGLISH 10A', $items['Course']['courseCode']);
+    $I->assertSame($items['Organization']['@id'], $items['Course']['provider']['@id']);
+    $I->assertSame('Autumn 2026-2027', $items['Course']['hasCourseInstance']['name']);
+    $I->assertArrayNotHasKey('sameAs', $items['Course']);
+    $I->assertArrayNotHasKey('location', $items['Course']['hasCourseInstance']);
   }
 
   /**
